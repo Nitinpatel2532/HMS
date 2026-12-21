@@ -2,9 +2,27 @@ services:
   - type: web
     name: myhospital-backend
     env: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn myhospital.wsgi:application
     plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
+    startCommand: gunicorn myhospital.wsgi:application
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: myhospital.settings
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: .onrender.com
+      - key: DATABASE_SSL
+        value: "True"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://hopewell-hospital-management-system.vercel.app
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://hopewell-hospital-management-system.onrender.com
+      - key: DATABASE_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false

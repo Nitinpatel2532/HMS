@@ -1,0 +1,63 @@
+# One command to run everything locally:  docker compose up --build
+# Frontend: http://localhost:5173   API: http://localhost:8000/api/   Admin: http://localhost:8000/admin/
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: hms
+      POSTGRES_USER: hms
+      POSTGRES_PASSWORD: hms
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hms -d hms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DEBUG: "True"
+      SECRET_KEY: dev-only-insecure-key
+      ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      DATABASE_URL: postgres://hms:hms@db:5432/hms
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      # Optional: set BREVO_API_KEY and DEFAULT_FROM_EMAIL in a root .env file to send real
+      # emails. Without them, OTP codes are printed in the backend logs.
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-reply@hopewell.local}
+      # Creates an admin on first start if it does not exist yet.
+      DJANGO_SUPERUSER_EMAIL: ${ADMIN_EMAIL:-admin@hopewell.local}
+      DJANGO_SUPERUSER_PASSWORD: ${ADMIN_PASSWORD:-Admin@12345}
+      DJANGO_SUPERUSER_FIRST_NAME: Admin
+      DJANGO_SUPERUSER_LAST_NAME: User
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             (python manage.py createsuperuser --noinput || true) &&
+             python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - /app/venv
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

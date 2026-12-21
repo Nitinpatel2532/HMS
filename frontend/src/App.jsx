@@ -1,58 +1,91 @@
-import { useState } from 'react'
-import './App.css'
-import Superlogin from './components/Superlogin'
-import Index from './components'
-import { Route,Routes } from 'react-router-dom'
-import Patient_signup from './components/Appointment'
-import Home from './components/Home'
-import AboutHospital from './components/About'
-import Departments from './components/Departments'
-import DoctorsCarousel from './components/Doctors'
-import QuickBooking from './components/Appointment'
-import TestimonialsCarousel from './components/Testimonial'
-import LatestBlog from './components/Blog'
-import PatientLogin from './components/Login_patient'
-import Superdashboard from './components/Superdashboard'
-import Patientdashboard from './components/patientdashboard'
-import Patient_appointment from './components/patientappointment'
-import OtpLogin from './components/otplogin'
+import { Navigate, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from './auth/ProtectedRoute';
+import { homePathFor, ROLES } from './auth/roles';
+import { useAuth } from './auth/useAuth';
+import About from './components/home/About';
+import LatestBlog from './components/home/Blog';
+import Departments from './components/home/Departments';
+import DoctorsCarousel from './components/home/Doctors';
+import DashboardLayout from './layouts/DashboardLayout';
+import PublicLayout from './layouts/PublicLayout';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
+import ContactPage from './pages/ContactPage';
+import AppointmentsPage from './pages/dashboard/AppointmentsPage';
+import BookAppointmentPage from './pages/dashboard/BookAppointmentPage';
+import PatientDashboard from './pages/dashboard/PatientDashboard';
+import PatientsPage from './pages/dashboard/PatientsPage';
+import ProfilePage from './pages/dashboard/ProfilePage';
+import StaffOverviewPage from './pages/dashboard/StaffOverviewPage';
+import HomePage from './pages/HomePage';
+import NotFoundPage from './pages/NotFoundPage';
 
+const { ADMIN, DOCTOR, RECEPTIONIST, PATIENT } = ROLES;
 
-function App() {
-  return (
-    <>
-
-      <Routes>
-        <Route path='/' element={<Index />}>
-          <Route index element={<Home />} />
-          <Route path='superlogin' element={<Superlogin />} />
-          <Route path='patient' element={<Patient_signup />} />
-          <Route path='about' element={<AboutHospital />} />
-          <Route path='departments' element={<Departments />} />
-          <Route path='doctor' element={<DoctorsCarousel />} />
-          <Route path='appointment' element={<Patient_signup />} /> 
-          <Route path='blog' element={<LatestBlog />} /> 
-          <Route path='patientlogin' element={<PatientLogin />} /> 
-          <Route path='Superdashboard' element={<Superdashboard />} />
-          <Route path='patientdashboard' element={<Patientdashboard />} />
-          <Route path='patientappointment' element={<Patient_appointment />} />
-          <Route path='sendotp' element={ <OtpLogin/>} />
-
-          
-          {/* <Route 
-          path="/Superdashboard" 
-          element={isLoggedIn ? <Superdashboard /> : <Navigate to="/Superlogin" />} 
-        />
-        <Route 
-          path="/" 
-          element={<Navigate to={isLoggedIn ? "/Superdashboard" : "/Superlogin"} />} 
-        /> */}
-          
-        </Route>
-      </Routes>
-
-    </>
-  )
+function DashboardHome() {
+  const { user } = useAuth();
+  return <Navigate to={homePathFor(user.role)} replace />;
 }
 
-export default App
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="about" element={<About showMore={false} />} />
+        <Route path="departments" element={<Departments />} />
+        <Route path="doctors" element={<DoctorsCarousel />} />
+        <Route path="blog" element={<LatestBlog />} />
+        <Route path="contact" element={<ContactPage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+
+        {/* Old URLs, kept so existing links still work */}
+        <Route path="doctor" element={<Navigate to="/doctors" replace />} />
+        <Route path="patientlogin" element={<Navigate to="/login" replace />} />
+        <Route path="superlogin" element={<Navigate to="/login" replace />} />
+        <Route path="sendotp" element={<Navigate to="/login" replace />} />
+        <Route path="patient" element={<Navigate to="/register" replace />} />
+        <Route path="appointment" element={<Navigate to="/dashboard/patient/book" replace />} />
+        <Route path="patientappointment" element={<Navigate to="/dashboard/patient/book" replace />} />
+        <Route path="patientdashboard" element={<Navigate to="/dashboard" replace />} />
+        <Route path="Superdashboard" element={<Navigate to="/dashboard" replace />} />
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      <Route path="dashboard" element={<ProtectedRoute />}>
+        <Route element={<DashboardLayout />}>
+          <Route index element={<DashboardHome />} />
+          <Route path="profile" element={<ProfilePage />} />
+
+          <Route element={<ProtectedRoute roles={[PATIENT]} />}>
+            <Route path="patient" element={<PatientDashboard />} />
+            <Route path="patient/book" element={<BookAppointmentPage />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={[ADMIN]} />}>
+            <Route path="admin" element={<StaffOverviewPage />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={[RECEPTIONIST]} />}>
+            <Route path="reception" element={<StaffOverviewPage />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={[DOCTOR]} />}>
+            <Route path="doctor" element={<StaffOverviewPage />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={[ADMIN, RECEPTIONIST]} />}>
+            <Route path="patients" element={<PatientsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={[ADMIN, RECEPTIONIST, DOCTOR]} />}>
+            <Route path="appointments" element={<AppointmentsPage />} />
+          </Route>
+
+          <Route path="*" element={<DashboardHome />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}

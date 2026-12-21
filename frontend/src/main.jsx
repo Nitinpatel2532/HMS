@@ -1,18 +1,19 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from "react-router-dom"
-import 'bootstrap/dist/css/bootstrap.min.css'
-import 'bootstrap/dist/js/bootstrap.js'
-import 'aos/dist/aos.css';
-
-import App from './App.jsx'
+import 'bootstrap/dist/css/bootstrap.min.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Toaster } from 'react-hot-toast';
+import { BrowserRouter } from 'react-router-dom';
+import App from './App.jsx';
+import AuthProvider from './auth/AuthProvider.jsx';
+import './styles/theme.css';
 
 createRoot(document.getElementById('root')).render(
-  
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <AuthProvider>
+        <App />
+        <Toaster position="top-center" toastOptions={{ duration: 4000 }} containerStyle={{ top: 72 }} />
+      </AuthProvider>
     </BrowserRouter>
-    
   </StrictMode>,
-)
+);
