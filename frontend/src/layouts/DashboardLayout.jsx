@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { Badge, Button, Offcanvas } from 'react-bootstrap';
+import toast from 'react-hot-toast';
+import {
+  FaBars,
+  FaCalendarCheck,
+  FaCalendarPlus,
+  FaExternalLinkAlt,
+  FaHome,
+  FaSignOutAlt,
+  FaTachometerAlt,
+  FaUserCircle,
+  FaUsers,
+} from 'react-icons/fa';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../api/client';
+import logo from '../assets/image/logo.png';
+import { homePathFor, ROLE_LABELS, ROLES } from '../auth/roles';
+import { useAuth } from '../auth/useAuth';
+
+const NAV_BY_ROLE = {
+  [ROLES.PATIENT]: [
+    { to: '/dashboard/patient', label: 'Overview', icon: FaTachometerAlt },
+    { to: '/dashboard/patient/book', label: 'Book appointment', icon: FaCalendarPlus },
+  ],
+  [ROLES.ADMIN]: [
+    { to: '/dashboard/admin', label: 'Overview', icon: FaTachometerAlt },
+    { to: '/dashboard/patients', label: 'Patients', icon: FaUsers },
+    { to: '/dashboard/appointments', label: 'Appointments', icon: FaCalendarCheck },
+  ],
+  [ROLES.RECEPTIONIST]: [
+    { to: '/dashboard/reception', label: 'Overview', icon: FaTachometerAlt },
+    { to: '/dashboard/patients', label: 'Patients', icon: FaUsers },
+    { to: '/dashboard/appointments', label: 'Appointments', icon: FaCalendarCheck },
+  ],
+  [ROLES.DOCTOR]: [
+    { to: '/dashboard/doctor', label: 'Overview', icon: FaTachometerAlt },
+    { to: '/dashboard/appointments', label: 'Appointments', icon: FaCalendarCheck },
+  ],
+};
+
+export default function DashboardLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const items = [
+    ...(NAV_BY_ROLE[user.role] || []),
+    { to: '/dashboard/profile', label: 'My profile', icon: FaUserCircle },
+  ];
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success('You have been signed out.');
+    navigate('/login', { replace: true });
+  };
+
+  const closeMenu = () => setMenuOpen(false);
+
+  return (
+    <div className="dash">
+      <header className="dash-topbar">
+        <div className="d-flex align-items-center gap-2">
+          <Button
+            variant="light"
+            className="d-lg-none"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open menu"
+          >
+            <FaBars />
+          </Button>
+          <Link to={homePathFor(user.role)} className="dash-brand">
+            <img src={logo} alt="" />
+            <span>Hopewell+</span>
+          </Link>
+        </div>
+        <div className="d-flex align-items-center gap-3">
+          <div className="text-end d-none d-sm-block lh-sm">
+            <div className="fw-semibold">{user.full_name || user.email}</div>
+            <Badge bg="primary" className="role-badge">
+              {ROLE_LABELS[user.role]}
+            </Badge>
+          </div>
+          <Button variant="outline-secondary" size="sm" onClick={handleLogout}>
+            <FaSignOutAlt className="me-1" /> Logout
+          </Button>
+        </div>
+      </header>
+
+      <div className="dash-body">
+        <Offcanvas show={menuOpen} onHide={closeMenu} responsive="lg" className="dash-sidebar">
+          <Offcanvas.Header closeButton>
+            <Offcanvas.Title>Menu</Offcanvas.Title>
+          </Offcanvas.Header>
+          <Offcanvas.Body className="flex-column">
+            <nav className="dash-nav">
+              {items.map(({ to, label, icon: Icon }) => (
+                <NavLink key={to} to={to} end onClick={closeMenu} className="dash-nav-link">
+                  <Icon /> {label}
+                </NavLink>
+              ))}
+              <hr />
+              <NavLink to="/" onClick={closeMenu} className="dash-nav-link">
+                <FaHome /> Hospital website
+              </NavLink>
+              {user.role === ROLES.ADMIN && (
+                <a href={`${API_BASE_URL}/admin/`} target="_blank" rel="noreferrer" className="dash-nav-link">
+                  <FaExternalLinkAlt /> Django admin
+                </a>
+              )}
+            </nav>
+          </Offcanvas.Body>
+        </Offcanvas>
+
+        <main className="dash-main">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,26 +1,26 @@
-# Python cache
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 
-# Virtual environment
+# Virtual environments
 venv/
+.venv/
 env/
 .myhosp_env/
 myhosp_env/
 
-# SQLite database
-db.sqlite3
+# Local databases (the project uses PostgreSQL)
+*.sqlite3
 
 # Django static files
 staticfiles/
+media/
 
 # Environment variables
 .env
 
-# VS Code settings
+# Editors / OS
 .vscode/
-
-# OS files
+.idea/
 .DS_Store
 Thumbs.db
-

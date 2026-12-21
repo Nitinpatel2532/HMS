@@ -1,61 +1,64 @@
-import React from "react";
-import { Navbar, Nav, Form, FormControl, Button, Container } from "react-bootstrap";
-import { Link } from "react-router-dom";
-import { FaBars, FaHome, FaInfoCircle, FaUserMd, FaThList, FaBlog, FaEnvelope } from "react-icons/fa";
-import logo from "../assets/image/logo.png";
+import { useState } from 'react';
+import { Button, Container, Nav, Navbar } from 'react-bootstrap';
+import { FaCalendarPlus, FaUserCircle } from 'react-icons/fa';
+import { Link, NavLink } from 'react-router-dom';
+import logo from '../assets/image/logo.png';
+import { homePathFor, ROLES } from '../auth/roles';
+import { useAuth } from '../auth/useAuth';
 
-const Navbar1 = () => {
+const LINKS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/about', label: 'About' },
+  { to: '/doctors', label: 'Doctors' },
+  { to: '/departments', label: 'Departments' },
+  { to: '/blog', label: 'Blog' },
+  { to: '/contact', label: 'Contact' },
+];
+
+export default function SiteNavbar() {
+  const { user } = useAuth();
+  const [expanded, setExpanded] = useState(false);
+  const close = () => setExpanded(false);
+
+  const bookTarget = !user || user.role === ROLES.PATIENT ? '/dashboard/patient/book' : homePathFor(user.role);
+
   return (
-    <Navbar expand="lg" bg="dark" variant="dark" sticky="top" className="shadow-sm">
+    <Navbar expand="lg" sticky="top" className="site-navbar" expanded={expanded} onToggle={setExpanded}>
       <Container>
-        {/* Logo */}
-        <Navbar.Brand as={Link} to="/">
-          <img
-            src={logo}
-            alt="Logo"
-            className="d-inline-block align-top me-2"
-            style={{ borderRadius: "50%" }}
-            width={"50px"}
-          />
-          Hopewell+
+        <Navbar.Brand as={Link} to="/" onClick={close} className="site-brand">
+          <img src={logo} alt="" width={40} height={40} />
+          Hopewell<span>+</span>
         </Navbar.Brand>
 
-        {/* Toggle button */}
-        <Navbar.Toggle aria-controls="basic-navbar-nav">
-          <FaBars style={{ color: "#fff" }} />
-        </Navbar.Toggle>
+        <Navbar.Toggle aria-controls="main-nav" />
 
-        {/* Navbar Links */}
-        <Navbar.Collapse id="basic-navbar-nav">
+        <Navbar.Collapse id="main-nav">
           <Nav className="me-auto">
-            <Nav.Link as={Link} to="/"><FaHome className="me-2" /> Home</Nav.Link>
-            <Nav.Link as={Link} to="/about"><FaInfoCircle className="me-2" /> About</Nav.Link>
-            <Nav.Link as={Link} to="/doctor"><FaUserMd className="me-2" /> Doctor</Nav.Link>
-            <Nav.Link as={Link} to="/departments"><FaThList className="me-2" /> Departments</Nav.Link>
-            <Nav.Link as={Link} to="/blog"><FaBlog className="me-2" /> Blog</Nav.Link>
-            <Nav.Link as={Link} to="/contact"><FaEnvelope className="me-2" /> Contact</Nav.Link>
+            {LINKS.map(({ to, label, end }) => (
+              <Nav.Link key={to} as={NavLink} to={to} end={end} onClick={close}>
+                {label}
+              </Nav.Link>
+            ))}
           </Nav>
 
-          {/* Make an Appointment Button */}
-          <Button
-            as={Link}
-            to="/appointment"
-            className="ms-lg-3"
-            style={{
-              backgroundColor: "#ffc107",
-              borderColor: "#ffc107",
-              color: "#000",
-              fontWeight: "bold",
-              borderRadius: "30px",
-              padding: "4px 8px",
-            }}
-          >
-            Make an Appointment
-          </Button>
+          <div className="d-flex flex-column flex-lg-row gap-2 py-2 py-lg-0">
+            {user ? (
+              <Button as={Link} to={homePathFor(user.role)} variant="outline-primary" onClick={close}>
+                <FaUserCircle className="me-2" />
+                Dashboard
+              </Button>
+            ) : (
+              <Button as={Link} to="/login" variant="outline-primary" onClick={close}>
+                Login
+              </Button>
+            )}
+            <Button as={Link} to={bookTarget} variant="primary" onClick={close}>
+              <FaCalendarPlus className="me-2" />
+              Book appointment
+            </Button>
+          </div>
         </Navbar.Collapse>
       </Container>
     </Navbar>
   );
-};
-
-export default Navbar1;
+}
