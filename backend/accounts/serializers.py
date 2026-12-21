@@ -44,6 +44,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ["first_name", "last_name", "email", "phone", "password"]
         extra_kwargs = {
+            # Uniqueness is checked case-insensitively in validate_email.
+            "email": {"validators": []},
             "first_name": {"required": True, "allow_blank": False},
             "last_name": {"required": True, "allow_blank": False},
             "phone": {"required": True, "allow_blank": False},
