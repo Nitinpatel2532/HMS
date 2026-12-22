@@ -10,3 +10,21 @@ export const STATUS = {
   COMPLETED: { label: 'Completed', bg: 'success', action: 'Mark completed' },
   CANCELLED: { label: 'Cancelled', bg: 'secondary', action: 'Cancel' },
 };
+
+export const GENDERS = [
+  { value: 'M', label: 'Male' },
+  { value: 'F', label: 'Female' },
+  { value: 'O', label: 'Other' },
+];
+
+// Suggestions for the prescription form (doctors can still type anything).
+export const DOSAGE_SUGGESTIONS = ['1-0-1', '1-0-0', '0-0-1', '0-1-0', '1-1-1', '1-1-1-1', 'SOS', 'Once a week'];
+export const DURATION_SUGGESTIONS = ['3 days', '5 days', '7 days', '10 days', '15 days', '1 month', '3 months', 'Ongoing'];
+export const INSTRUCTION_SUGGESTIONS = [
+  'After food',
+  'Before food',
+  'Empty stomach',
+  'At bedtime',
+  'With milk',
+  'Apply locally',
+];

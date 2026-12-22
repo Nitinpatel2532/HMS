@@ -1,6 +1,7 @@
 import re
 
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import User
@@ -17,6 +18,7 @@ def validate_phone_number(value):
 
 class UserSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(read_only=True)
+    age = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = User
@@ -29,6 +31,9 @@ class UserSerializer(serializers.ModelSerializer):
             "phone",
             "blood_group",
             "address",
+            "gender",
+            "date_of_birth",
+            "age",
             "role",
             "is_email_verified",
             "date_joined",
@@ -37,6 +42,34 @@ class UserSerializer(serializers.ModelSerializer):
 
     def validate_phone(self, value):
         return validate_phone_number(value)
+
+    def validate_date_of_birth(self, value):
+        if value and value > timezone.localdate():
+            raise serializers.ValidationError("Date of birth cannot be in the future.")
+        return value
+
+
+class PatientCreateSerializer(UserSerializer):
+    """Reception or admin registers a walk-in patient. No password is set: the patient
+    can set one later with "Forgot password" if they want to use the portal."""
+
+    class Meta(UserSerializer.Meta):
+        read_only_fields = ["id", "role", "is_email_verified", "date_joined"]
+        extra_kwargs = {
+            "email": {"validators": []},
+            "first_name": {"required": True, "allow_blank": False},
+            "last_name": {"required": True, "allow_blank": False},
+            "phone": {"required": True, "allow_blank": False},
+        }
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
+
+    def create(self, validated_data):
+        return User.objects.create_user(role=User.Role.PATIENT, password=None, **validated_data)
 
 
 class RegisterSerializer(serializers.ModelSerializer):

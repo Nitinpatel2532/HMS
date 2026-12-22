@@ -35,6 +35,7 @@ const NAV_BY_ROLE = {
   ],
   [ROLES.RECEPTIONIST]: [
     { to: '/dashboard/reception', label: 'Overview', icon: FaTachometerAlt },
+    { to: '/dashboard/book', label: 'Book appointment', icon: FaCalendarPlus },
     { to: '/dashboard/patients', label: 'Patients', icon: FaUsers },
     { to: '/dashboard/appointments', label: 'Appointments', icon: FaCalendarCheck },
   ],

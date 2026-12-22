@@ -21,6 +21,7 @@ import PatientDashboard from './pages/dashboard/PatientDashboard';
 import PatientsPage from './pages/dashboard/PatientsPage';
 import ProfilePage from './pages/dashboard/ProfilePage';
 import StaffOverviewPage from './pages/dashboard/StaffOverviewPage';
+import VisitPage from './pages/dashboard/VisitPage';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -84,6 +85,10 @@ export default function App() {
 
           <Route element={<ProtectedRoute roles={[ADMIN, RECEPTIONIST]} />}>
             <Route path="patients" element={<PatientsPage />} />
+            <Route path="book" element={<BookAppointmentPage />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={[ADMIN, DOCTOR, PATIENT]} />}>
+            <Route path="visits/:id" element={<VisitPage />} />
           </Route>
           <Route element={<ProtectedRoute roles={[ADMIN, RECEPTIONIST, DOCTOR]} />}>
             <Route path="appointments" element={<AppointmentsPage />} />

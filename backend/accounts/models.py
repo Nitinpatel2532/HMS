@@ -44,6 +44,12 @@ class BloodGroup(models.TextChoices):
     O_NEG = "O-", "O-"
 
 
+class Gender(models.TextChoices):
+    MALE = "M", "Male"
+    FEMALE = "F", "Female"
+    OTHER = "O", "Other"
+
+
 class User(AbstractUser):
     class Role(models.TextChoices):
         ADMIN = "ADMIN", "Admin"
@@ -58,6 +64,8 @@ class User(AbstractUser):
     is_email_verified = models.BooleanField(default=False)
     blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, blank=True)
     address = models.CharField(max_length=255, blank=True)
+    gender = models.CharField(max_length=1, choices=Gender.choices, blank=True)
+    date_of_birth = models.DateField(null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["first_name", "last_name"]
@@ -73,6 +81,14 @@ class User(AbstractUser):
     @property
     def full_name(self):
         return f"{self.first_name} {self.last_name}".strip()
+
+    @property
+    def age(self):
+        if not self.date_of_birth:
+            return None
+        today = timezone.localdate()
+        born = self.date_of_birth
+        return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
 
 
 class EmailOTP(models.Model):

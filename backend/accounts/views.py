@@ -19,6 +19,7 @@ from .serializers import (
     ForgotPasswordSerializer,
     LoginSerializer,
     LogoutSerializer,
+    PatientCreateSerializer,
     RegisterSerializer,
     ResetPasswordSerializer,
     UserSerializer,
@@ -198,10 +199,13 @@ class MeView(generics.RetrieveUpdateAPIView):
 
 
 class PatientViewSet(viewsets.ModelViewSet):
-    """Patients, for admin and reception. Only admins can delete."""
+    """Patients, for admin and reception. Reception can add walk-in patients;
+    only admins can delete."""
 
-    serializer_class = UserSerializer
-    http_method_names = ["get", "patch", "delete", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "options"]
+
+    def get_serializer_class(self):
+        return PatientCreateSerializer if self.action == "create" else UserSerializer
 
     def get_queryset(self):
         return User.objects.filter(role=User.Role.PATIENT).order_by("-date_joined")

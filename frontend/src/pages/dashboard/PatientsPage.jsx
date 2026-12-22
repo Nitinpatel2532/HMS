@@ -1,16 +1,21 @@
 import { useMemo, useState } from 'react';
 import { Badge, Button, Card, Form, Modal, Spinner, Table } from 'react-bootstrap';
 import toast from 'react-hot-toast';
-import { FaTrashAlt, FaUserSlash } from 'react-icons/fa';
+import { FaCalendarPlus, FaTrashAlt, FaUserPlus, FaUserSlash } from 'react-icons/fa';
+import { Link } from 'react-router-dom';
 import { patientsApi } from '../../api/endpoints';
 import { ROLES } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import { EmptyState, ErrorState, PageHeader } from '../../components/dashboard/common';
+import PatientFormModal from '../../components/dashboard/PatientFormModal';
 import PageLoader from '../../components/PageLoader';
+import { GENDERS } from '../../utils/constants';
 import { getErrorMessage } from '../../utils/errors';
 import { formatDate } from '../../utils/format';
 import useApi from '../../utils/useApi';
 import usePageTitle from '../../utils/usePageTitle';
+
+const GENDER_LABELS = Object.fromEntries(GENDERS.map((g) => [g.value, g.label]));
 
 export default function PatientsPage() {
   usePageTitle('Patients');
@@ -21,6 +26,7 @@ export default function PatientsPage() {
   const [search, setSearch] = useState('');
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -46,7 +52,16 @@ export default function PatientsPage() {
 
   return (
     <>
-      <PageHeader title="Patients" subtitle="Everyone registered as a patient." />
+      <PageHeader
+        title="Patients"
+        subtitle="Everyone registered as a patient, online or at the desk."
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <FaUserPlus className="me-2" />
+            Add patient
+          </Button>
+        }
+      />
 
       <Card className="panel">
         <Card.Header className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
@@ -75,9 +90,10 @@ export default function PatientsPage() {
                   <th>Name</th>
                   <th>Email</th>
                   <th>Mobile</th>
+                  <th className="d-none d-lg-table-cell">Age / Gender</th>
                   <th className="d-none d-md-table-cell">Registered</th>
-                  <th>Email verified</th>
-                  {canDelete && <th className="text-end">Actions</th>}
+                  <th className="d-none d-md-table-cell">Portal</th>
+                  <th className="text-end">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -86,18 +102,30 @@ export default function PatientsPage() {
                     <td className="fw-semibold">{p.full_name || '—'}</td>
                     <td>{p.email}</td>
                     <td>{p.phone || '—'}</td>
+                    <td className="d-none d-lg-table-cell">
+                      {[p.age != null && `${p.age} yrs`, GENDER_LABELS[p.gender]].filter(Boolean).join(', ') || '—'}
+                    </td>
                     <td className="d-none d-md-table-cell">{formatDate(p.date_joined)}</td>
-                    <td>
+                    <td className="d-none d-md-table-cell">
                       {p.is_email_verified ? (
-                        <Badge bg="success">Verified</Badge>
+                        <Badge bg="success">Active</Badge>
                       ) : (
-                        <Badge bg="warning" text="dark">
-                          Pending
+                        <Badge bg="light" text="dark" title="Has not signed in yet">
+                          Not signed in
                         </Badge>
                       )}
                     </td>
-                    {canDelete && (
-                      <td className="text-end">
+                    <td className="text-end text-nowrap">
+                      <Button
+                        as={Link}
+                        to={`/dashboard/book?patient=${p.id}`}
+                        variant="outline-primary"
+                        size="sm"
+                        className="me-1"
+                      >
+                        <FaCalendarPlus className="me-1" /> Book
+                      </Button>
+                      {canDelete && (
                         <Button
                           variant="outline-danger"
                           size="sm"
@@ -106,8 +134,8 @@ export default function PatientsPage() {
                         >
                           <FaTrashAlt />
                         </Button>
-                      </td>
-                    )}
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -117,6 +145,15 @@ export default function PatientsPage() {
           <EmptyState icon={FaUserSlash} title={search ? 'No patients match your search' : 'No patients yet'} />
         )}
       </Card>
+
+      <PatientFormModal
+        show={adding}
+        onHide={() => setAdding(false)}
+        onCreated={(patient) => {
+          setData((list) => [patient, ...(list || [])]);
+          setAdding(false);
+        }}
+      />
 
       <Modal show={Boolean(toDelete)} onHide={() => !deleting && setToDelete(null)} centered>
         <Modal.Header closeButton>

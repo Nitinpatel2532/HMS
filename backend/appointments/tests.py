@@ -72,9 +72,11 @@ class BookingTests(APITestCase):
         Appointment.objects.update(status=S.CANCELLED)
         self.assertEqual(self.book(self.other_patient).status_code, status.HTTP_201_CREATED)
 
-    def test_staff_cannot_book_as_patient(self):
+    def test_admin_must_name_a_patient(self):
         admin = make_user("admin@example.com", User.Role.ADMIN)
-        self.assertEqual(self.book(admin).status_code, status.HTTP_403_FORBIDDEN)
+        response = self.book(admin)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("patient", response.data)
 
 
 class VisibilityTests(APITestCase):
@@ -179,3 +181,52 @@ class StatusFlowTests(APITestCase):
         admin = make_user("a@example.com", User.Role.ADMIN)
         response = self.set_status(admin, self.future, S.CONFIRMED)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class StaffBookingTests(APITestCase):
+    """Reception and admin book on behalf of a patient."""
+
+    def setUp(self):
+        self.doctor = make_doctor(hours=((0, 10, 11),))
+        self.monday = next_weekday(0)
+        self.patient = make_user("p@example.com")
+        self.reception = make_user("r@example.com", User.Role.RECEPTIONIST)
+        self.url = reverse("appointment-list")
+
+    def book(self, user, **data):
+        auth(self.client, user)
+        payload = {"doctor": self.doctor.pk, "date": self.monday.isoformat(), "start_time": "10:00"}
+        payload.update(data)
+        return self.client.post(self.url, payload, format="json")
+
+    def test_reception_books_for_patient_and_it_starts_confirmed(self):
+        response = self.book(self.reception, patient=self.patient.pk)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(response.data["status"], S.CONFIRMED)
+        self.assertEqual(Appointment.objects.get().patient, self.patient)
+
+    def test_reception_must_choose_patient(self):
+        response = self.book(self.reception)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("patient", response.data)
+
+    def test_cannot_book_for_non_patient(self):
+        response = self.book(self.reception, patient=self.reception.pk)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_patient_cannot_book_for_someone_else(self):
+        other = make_user("o@example.com")
+        response = self.book(other, patient=self.patient.pk)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Appointment.objects.get().patient, other)
+
+    def test_doctor_cannot_book(self):
+        response = self.book(self.doctor.user, patient=self.patient.pk)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_staff_can_filter_by_patient(self):
+        self.book(self.reception, patient=self.patient.pk)
+        other = make_user("o@example.com")
+        self.book(self.reception, patient=other.pk, start_time="10:15")
+        response = self.client.get(self.url, {"patient": self.patient.pk})
+        self.assertEqual([a["patient"] for a in response.data], [self.patient.pk])

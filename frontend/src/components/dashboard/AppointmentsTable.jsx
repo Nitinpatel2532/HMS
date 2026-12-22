@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Modal, Spinner, Table } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
 import { STATUS } from '../../utils/constants';
 import { formatDay, formatTime } from '../../utils/format';
 import StatusBadge from './StatusBadge';
@@ -13,6 +14,7 @@ const ACTION_VARIANTS = {
 /**
  * Appointments with status actions. `onStatusChange(appointment, status)` is called for the
  * buttons the backend allows (appointment.allowed_statuses). Cancelling asks for confirmation.
+ * `linkFor(appointment)` may return { to, label, variant } to add a link button (e.g. the visit page).
  */
 export default function AppointmentsTable({
   appointments,
@@ -20,9 +22,11 @@ export default function AppointmentsTable({
   showDoctor = true,
   onStatusChange,
   busyId,
+  linkFor,
 }) {
   const [toCancel, setToCancel] = useState(null);
-  const hasActions = Boolean(onStatusChange) && appointments.some((a) => a.allowed_statuses?.length);
+  const statusesFor = (a) => (onStatusChange ? a.allowed_statuses || [] : []);
+  const hasActions = appointments.some((a) => statusesFor(a).length || linkFor?.(a));
 
   const handleAction = (appointment, status) => {
     if (status === 'CANCELLED') setToCancel(appointment);
@@ -44,55 +48,63 @@ export default function AppointmentsTable({
             </tr>
           </thead>
           <tbody>
-            {appointments.map((a) => (
-              <tr key={a.id}>
-                <td className="text-nowrap">
-                  <div className="fw-semibold">{formatDay(a.date)}</div>
-                  <div className="text-muted small">
-                    {formatTime(a.start_time)} – {formatTime(a.end_time)}
-                  </div>
-                </td>
-                {showPatient && (
+            {appointments.map((a) => {
+              const link = linkFor?.(a);
+              return (
+                <tr key={a.id}>
+                  <td className="text-nowrap">
+                    <div className="fw-semibold">{formatDay(a.date)}</div>
+                    <div className="text-muted small">
+                      {formatTime(a.start_time)} – {formatTime(a.end_time)}
+                    </div>
+                  </td>
+                  {showPatient && (
+                    <td>
+                      <div className="fw-semibold">{a.patient_name || a.patient_email}</div>
+                      <div className="text-muted small">{a.patient_phone || a.patient_email}</div>
+                    </td>
+                  )}
+                  {showDoctor && (
+                    <td>
+                      <div className="fw-semibold">Dr. {a.doctor_name}</div>
+                      <div className="text-muted small d-md-none">{a.department_name}</div>
+                    </td>
+                  )}
+                  <td className="d-none d-md-table-cell">
+                    {a.department_name}
+                    {a.reason && <div className="text-muted small text-truncate reason">{a.reason}</div>}
+                  </td>
                   <td>
-                    <div className="fw-semibold">{a.patient_name || a.patient_email}</div>
-                    <div className="text-muted small">{a.patient_phone || a.patient_email}</div>
+                    <StatusBadge status={a.status} />
                   </td>
-                )}
-                {showDoctor && (
-                  <td>
-                    <div className="fw-semibold">Dr. {a.doctor_name}</div>
-                    <div className="text-muted small d-md-none">{a.department_name}</div>
-                  </td>
-                )}
-                <td className="d-none d-md-table-cell">
-                  {a.department_name}
-                  {a.reason && <div className="text-muted small text-truncate reason">{a.reason}</div>}
-                </td>
-                <td>
-                  <StatusBadge status={a.status} />
-                </td>
-                {hasActions && (
-                  <td className="text-end text-nowrap">
-                    {busyId === a.id ? (
-                      <Spinner size="sm" animation="border" />
-                    ) : (
-                      <div className="d-inline-flex gap-1 flex-wrap justify-content-end">
-                        {a.allowed_statuses.map((status) => (
-                          <Button
-                            key={status}
-                            size="sm"
-                            variant={ACTION_VARIANTS[status]}
-                            onClick={() => handleAction(a, status)}
-                          >
-                            {STATUS[status].action}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
+                  {hasActions && (
+                    <td className="text-end text-nowrap">
+                      {busyId === a.id ? (
+                        <Spinner size="sm" animation="border" />
+                      ) : (
+                        <div className="d-inline-flex gap-1 flex-wrap justify-content-end">
+                          {link && (
+                            <Button as={Link} to={link.to} size="sm" variant={link.variant}>
+                              {link.label}
+                            </Button>
+                          )}
+                          {statusesFor(a).map((status) => (
+                            <Button
+                              key={status}
+                              size="sm"
+                              variant={ACTION_VARIANTS[status]}
+                              onClick={() => handleAction(a, status)}
+                            >
+                              {STATUS[status].action}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </Table>
       </div>

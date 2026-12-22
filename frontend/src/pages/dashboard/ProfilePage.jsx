@@ -5,9 +5,9 @@ import { authApi } from '../../api/endpoints';
 import { ROLE_LABELS } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import { PageHeader } from '../../components/dashboard/common';
-import { BLOOD_GROUPS } from '../../utils/constants';
+import { BLOOD_GROUPS, GENDERS } from '../../utils/constants';
 import { getErrorMessage, getFieldErrors } from '../../utils/errors';
-import { formatDate } from '../../utils/format';
+import { formatDate, todayISO } from '../../utils/format';
 import usePageTitle from '../../utils/usePageTitle';
 
 export default function ProfilePage() {
@@ -19,6 +19,8 @@ export default function ProfilePage() {
     phone: user.phone,
     blood_group: user.blood_group || '',
     address: user.address || '',
+    gender: user.gender || '',
+    date_of_birth: user.date_of_birth || '',
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -32,7 +34,7 @@ export default function ProfilePage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const { data } = await authApi.updateMe(form);
+      const { data } = await authApi.updateMe({ ...form, date_of_birth: form.date_of_birth || null });
       updateUser(data);
       toast.success('Profile saved.');
     } catch (err) {
@@ -95,6 +97,36 @@ export default function ProfilePage() {
                   />
                   <Form.Control.Feedback type="invalid">{errors.phone}</Form.Control.Feedback>
                 </Form.Group>
+                <Row>
+                  <Col sm={6}>
+                    <Form.Group className="mb-3" controlId="gender">
+                      <Form.Label>Gender</Form.Label>
+                      <Form.Select name="gender" value={form.gender} onChange={update} isInvalid={Boolean(errors.gender)}>
+                        <option value="">Not set</option>
+                        {GENDERS.map((g) => (
+                          <option key={g.value} value={g.value}>
+                            {g.label}
+                          </option>
+                        ))}
+                      </Form.Select>
+                      <Form.Control.Feedback type="invalid">{errors.gender}</Form.Control.Feedback>
+                    </Form.Group>
+                  </Col>
+                  <Col sm={6}>
+                    <Form.Group className="mb-3" controlId="date_of_birth">
+                      <Form.Label>Date of birth</Form.Label>
+                      <Form.Control
+                        type="date"
+                        name="date_of_birth"
+                        value={form.date_of_birth}
+                        max={todayISO()}
+                        onChange={update}
+                        isInvalid={Boolean(errors.date_of_birth)}
+                      />
+                      <Form.Control.Feedback type="invalid">{errors.date_of_birth}</Form.Control.Feedback>
+                    </Form.Group>
+                  </Col>
+                </Row>
                 <Row>
                   <Col sm={4}>
                     <Form.Group className="mb-3" controlId="blood_group">

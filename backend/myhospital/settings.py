@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "departments",
     "doctors",
     "appointments",
+    "consultations",
 ]
 
 MIDDLEWARE = [
@@ -123,6 +124,11 @@ CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
 BREVO_API_KEY = config("BREVO_API_KEY", default="")
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="no-reply@hopewell.local")
 OTP_EXPIRY_MINUTES = config("OTP_EXPIRY_MINUTES", default=5, cast=int)
+
+# Shown on prescription PDFs.
+HOSPITAL_NAME = config("HOSPITAL_NAME", default="Hopewell Hospital")
+HOSPITAL_ADDRESS = config("HOSPITAL_ADDRESS", default="123 Hopewell Street, Bhopal")
+HOSPITAL_PHONE = config("HOSPITAL_PHONE", default="+91 98765 43210")
 
 # Production security
 if not DEBUG:
