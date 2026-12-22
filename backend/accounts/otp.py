@@ -1,24 +1,20 @@
 import logging
 import secrets
 from datetime import timedelta
+from html import escape
 
-import requests
 from django.conf import settings
 from django.utils import timezone
+
+from myhospital.emails import send_email
 
 from .models import EmailOTP
 
 logger = logging.getLogger(__name__)
 
-BREVO_URL = "https://api.brevo.com/v3/smtp/email"
-
 
 class OTPError(Exception):
     """Raised when an OTP cannot be verified. The message is safe to show to users."""
-
-
-class EmailDeliveryError(Exception):
-    """Raised when the OTP email could not be sent."""
 
 
 def generate_code():
@@ -64,44 +60,22 @@ def verify_otp(user, purpose, code):
 
 def send_otp_email(user, code, purpose):
     if purpose == EmailOTP.Purpose.PASSWORD_RESET:
-        subject = "Hopewell Hospital password reset code"
+        subject = f"{settings.HOSPITAL_NAME} password reset code"
         intro = "Use this code to reset your password."
     else:
-        subject = "Hopewell Hospital login code"
+        subject = f"{settings.HOSPITAL_NAME} login code"
         intro = "Use this code to finish signing in."
 
+    if not settings.BREVO_API_KEY and settings.DEBUG:
+        # Local development without email: print the code to the server console.
+        logger.warning("[DEV] OTP for %s (%s): %s", user.email, purpose, code)
+        return
+
     minutes = settings.OTP_EXPIRY_MINUTES
-
-    if not settings.BREVO_API_KEY:
-        if settings.DEBUG:
-            # Local development without email: print the code to the server console.
-            logger.warning("[DEV] OTP for %s (%s): %s", user.email, purpose, code)
-            return
-        raise EmailDeliveryError("Email service is not configured.")
-
-    payload = {
-        "sender": {"name": "Hopewell Hospital", "email": settings.DEFAULT_FROM_EMAIL},
-        "to": [{"email": user.email, "name": user.first_name or user.email}],
-        "subject": subject,
-        "htmlContent": (
-            f"<p>Hello {user.first_name or 'there'},</p>"
-            f"<p>{intro}</p>"
-            f"<p style='font-size:22px;letter-spacing:4px'><strong>{code}</strong></p>"
-            f"<p>This code expires in {minutes} minutes. If you did not request it, ignore this email.</p>"
-        ),
-    }
-    headers = {
-        "accept": "application/json",
-        "api-key": settings.BREVO_API_KEY,
-        "content-type": "application/json",
-    }
-
-    try:
-        response = requests.post(BREVO_URL, json=payload, headers=headers, timeout=10)
-    except requests.RequestException as exc:
-        logger.exception("Brevo request failed")
-        raise EmailDeliveryError("Could not send email. Please try again.") from exc
-
-    if response.status_code not in (200, 201, 202):
-        logger.error("Brevo returned %s: %s", response.status_code, response.text)
-        raise EmailDeliveryError("Could not send email. Please try again.")
+    html = (
+        f"<p>Hello {escape(user.first_name or 'there')},</p>"
+        f"<p>{intro}</p>"
+        f"<p style='font-size:22px;letter-spacing:4px'><strong>{code}</strong></p>"
+        f"<p>This code expires in {minutes} minutes. If you did not request it, ignore this email.</p>"
+    )
+    send_email(user.email, user.first_name, subject, html)

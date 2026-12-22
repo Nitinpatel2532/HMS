@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -7,8 +8,10 @@ from rest_framework.response import Response
 
 from accounts.models import User
 from accounts.permissions import HasRole
+from audit.log import Action, record
 
 from .models import Appointment
+from .notifications import notify, notify_status
 from .rules import allowed_statuses
 from .serializers import AppointmentSerializer, BookAppointmentSerializer, StatusSerializer
 
@@ -24,6 +27,8 @@ class AppointmentViewSet(
 
     Filters: ?status=BOOKED  ?date=2026-12-25  ?scope=today|upcoming|past
              ?doctor=<id>  ?department=<id>  ?patient=<id> (staff)
+             ?search=<patient name, email or mobile> (staff)
+    Add ?page= to get the list in pages.
     """
 
     serializer_class = AppointmentSerializer
@@ -54,6 +59,14 @@ class AppointmentViewSet(
             queryset = queryset.filter(department_id=params["department"])
         if params.get("patient") and user.role != User.Role.PATIENT:
             queryset = queryset.filter(patient_id=params["patient"])
+        term = params.get("search", "").strip()
+        if term and user.role != User.Role.PATIENT:
+            queryset = queryset.filter(
+                Q(patient__first_name__icontains=term)
+                | Q(patient__last_name__icontains=term)
+                | Q(patient__email__icontains=term)
+                | Q(patient__phone__icontains=term)
+            )
 
         today = timezone.localdate()
         scope = params.get("scope")
@@ -71,6 +84,7 @@ class AppointmentViewSet(
         try:
             with transaction.atomic():
                 appointment = serializer.save()
+                notify(appointment, "booked")
         except IntegrityError:
             # Someone else took the slot between our check and the insert,
             # or the patient already has a visit at this time.
@@ -78,6 +92,13 @@ class AppointmentViewSet(
                 {"detail": "This slot was just taken or clashes with another visit. Please pick another time."},
                 status=status.HTTP_409_CONFLICT,
             )
+        record(
+            request,
+            Action.APPOINTMENT_BOOKED,
+            f"Booked {appointment.patient.full_name or appointment.patient.email} with "
+            f"Dr. {appointment.doctor.user.full_name} on {appointment.date:%d %b %Y} {appointment.start_time:%H:%M}",
+            target=appointment,
+        )
         data = AppointmentSerializer(appointment, context={"request": request}).data
         return Response(data, status=status.HTTP_201_CREATED)
 
@@ -94,6 +115,17 @@ class AppointmentViewSet(
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        appointment.status = new_status
-        appointment.save(update_fields=["status", "updated_at"])
+        old_status = appointment.status
+        with transaction.atomic():
+            appointment.status = new_status
+            appointment.save(update_fields=["status", "updated_at"])
+            notify_status(appointment)
+        record(
+            request,
+            Action.APPOINTMENT_STATUS,
+            f"{appointment.get_status_display()} appointment #{appointment.pk} "
+            f"({appointment.patient.full_name or appointment.patient.email}, {appointment.date:%d %b}); "
+            f"was {old_status.lower()}",
+            target=appointment,
+        )
         return Response(AppointmentSerializer(appointment, context={"request": request}).data)

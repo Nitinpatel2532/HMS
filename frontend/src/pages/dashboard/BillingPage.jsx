@@ -5,10 +5,13 @@ import { Link } from 'react-router-dom';
 import { invoicesApi } from '../../api/endpoints';
 import { EmptyState, ErrorState, PageHeader, StatCard } from '../../components/dashboard/common';
 import InvoiceStatusBadge from '../../components/dashboard/InvoiceStatusBadge';
+import Pager from '../../components/dashboard/Pager';
 import PageLoader from '../../components/PageLoader';
 import { downloadFile } from '../../utils/download';
 import { addDaysISO, formatDate, formatMoney, todayISO } from '../../utils/format';
 import useApi from '../../utils/useApi';
+import useDebounced from '../../utils/useDebounced';
+import usePagedApi from '../../utils/usePagedApi';
 import usePageTitle from '../../utils/usePageTitle';
 
 const PERIODS = [
@@ -25,32 +28,26 @@ const STATUSES = [
   { value: 'CANCELLED', label: 'Cancelled' },
 ];
 
-const sum = (list) => list.reduce((total, invoice) => total + Number(invoice.total), 0);
-
 export default function BillingPage() {
   usePageTitle('Billing');
   const [period, setPeriod] = useState('0');
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
 
-  const request = useCallback(
-    () => invoicesApi.list(period === 'all' ? {} : { date_from: addDaysISO(-Number(period)), date_to: todayISO() }),
+  const term = useDebounced(search.trim());
+
+  const dates = useMemo(
+    () => (period === 'all' ? {} : { date_from: addDaysISO(-Number(period)), date_to: todayISO() }),
     [period],
   );
-  const { data, loading, error, reload } = useApi(request);
+  const summaryRequest = useCallback(() => invoicesApi.summary({ ...dates, search: term || undefined }), [dates, term]);
+  const { data: summary, loading: summaryLoading, error: summaryError, reload: reloadSummary } = useApi(summaryRequest);
 
-  const invoices = useMemo(() => data || [], [data]);
-  const paid = invoices.filter((i) => i.status === 'PAID');
-  const unpaid = invoices.filter((i) => i.status === 'UNPAID');
-
-  const shown = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return invoices.filter(
-      (i) =>
-        (!status || i.status === status) &&
-        (!term || [i.number, i.patient_name, i.patient_phone].some((v) => v?.toLowerCase().includes(term))),
-    );
-  }, [invoices, status, search]);
+  const params = useMemo(
+    () => ({ ...dates, status: status || undefined, search: term || undefined }),
+    [dates, status, term],
+  );
+  const { rows, count, page, pageSize, setPage, loading, error, reload } = usePagedApi(invoicesApi.list, params);
 
   const periodLabel = PERIODS.find((p) => p.value === period).label.toLowerCase();
 
@@ -87,31 +84,37 @@ export default function BillingPage() {
         </ButtonGroup>
       </div>
 
-      {loading ? (
+      {(summaryLoading && !summary) || (loading && !rows) ? (
         <PageLoader />
-      ) : error ? (
-        <ErrorState message={error} onRetry={reload} />
+      ) : summaryError || error ? (
+        <ErrorState
+          message={summaryError || error}
+          onRetry={() => {
+            reloadSummary();
+            reload();
+          }}
+        />
       ) : (
         <>
           <Row className="g-3 mb-4">
             <Col sm={4}>
               <StatCard
                 label={`Collected (${periodLabel})`}
-                value={formatMoney(sum(paid))}
+                value={formatMoney(summary.collected)}
                 icon={FaRupeeSign}
                 tone="success"
               />
             </Col>
             <Col sm={4}>
               <StatCard
-                label={`${unpaid.length} unpaid ${unpaid.length === 1 ? 'bill' : 'bills'}`}
-                value={formatMoney(sum(unpaid))}
+                label={`${summary.unpaid_count} unpaid ${summary.unpaid_count === 1 ? 'bill' : 'bills'}`}
+                value={formatMoney(summary.outstanding)}
                 icon={FaHourglassHalf}
                 tone="info"
               />
             </Col>
             <Col sm={4}>
-              <StatCard label={`Bills (${periodLabel})`} value={invoices.length} icon={FaFileInvoice} tone="secondary" />
+              <StatCard label={`Bills (${periodLabel})`} value={summary.count} icon={FaFileInvoice} tone="secondary" />
             </Col>
           </Row>
 
@@ -139,8 +142,8 @@ export default function BillingPage() {
                 className="filter-input"
               />
             </Card.Header>
-            {shown.length ? (
-              <div className="table-responsive">
+            {rows.length ? (
+              <div className={`table-responsive ${loading ? 'is-refreshing' : ''}`}>
                 <Table hover className="data-table align-middle mb-0">
                   <thead>
                     <tr>
@@ -153,7 +156,7 @@ export default function BillingPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {shown.map((i) => (
+                    {rows.map((i) => (
                       <tr key={i.id}>
                         <td className="text-nowrap">
                           <div className="fw-semibold">{i.number}</div>
@@ -200,6 +203,7 @@ export default function BillingPage() {
                 Bills are created from a visit (Appointments → Create bill) or with New bill.
               </EmptyState>
             )}
+            <Pager page={page} pageSize={pageSize} count={count} onPage={setPage} disabled={loading} noun="bills" />
           </Card>
         </>
       )}

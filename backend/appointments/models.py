@@ -26,6 +26,8 @@ class Appointment(models.Model):
     end_time = models.TimeField()
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.BOOKED)
     reason = models.CharField(max_length=255, blank=True)
+    # Set when the day-before reminder email goes out, so it is sent only once.
+    reminder_sent_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

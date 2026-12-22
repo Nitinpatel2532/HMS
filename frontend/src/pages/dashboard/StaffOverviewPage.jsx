@@ -26,7 +26,7 @@ export default function StaffOverviewPage() {
   const request = useCallback(async () => {
     const [upcoming, patients, doctors] = await Promise.all([
       appointmentsApi.list({ scope: 'upcoming' }),
-      isDoctor ? empty : patientsApi.list(),
+      isDoctor ? empty : patientsApi.list({ page: 1, page_size: 1 }),
       isAdmin ? doctorsApi.list() : empty,
     ]);
     return { data: { appointments: upcoming.data, patients: patients.data, doctors: doctors.data } };
@@ -83,7 +83,7 @@ export default function StaffOverviewPage() {
                 {isAdmin ? (
                   <StatCard label="Active doctors" value={data.doctors.length} icon={FaUserMd} />
                 ) : (
-                  <StatCard label="Registered patients" value={data.patients.length} icon={FaUsers} />
+                  <StatCard label="Registered patients" value={data.patients.count} icon={FaUsers} />
                 )}
               </Col>
             )}

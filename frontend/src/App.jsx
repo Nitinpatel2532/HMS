@@ -12,6 +12,7 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ContactPage from './pages/ContactPage';
+import ActivityLogPage from './pages/dashboard/ActivityLogPage';
 import AnalyticsPage from './pages/dashboard/AnalyticsPage';
 import AppointmentsPage from './pages/dashboard/AppointmentsPage';
 import BillingPage from './pages/dashboard/BillingPage';
@@ -82,6 +83,7 @@ export default function App() {
             <Route path="doctors" element={<DoctorsPage />} />
             <Route path="departments" element={<DepartmentsPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
+            <Route path="activity" element={<ActivityLogPage />} />
           </Route>
           <Route element={<ProtectedRoute roles={[RECEPTIONIST]} />}>
             <Route path="reception" element={<StaffOverviewPage />} />

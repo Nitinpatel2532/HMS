@@ -3,7 +3,7 @@ import { Button, ButtonGroup, Card, Col, Form, InputGroup, Modal, Row, Spinner, 
 import toast from 'react-hot-toast';
 import { FaArrowLeft, FaFileDownload, FaPlus, FaTimes } from 'react-icons/fa';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { appointmentsApi, invoicesApi, patientsApi } from '../../api/endpoints';
+import { appointmentsApi, invoicesApi } from '../../api/endpoints';
 import { ErrorState, PageHeader } from '../../components/dashboard/common';
 import InvoiceStatusBadge from '../../components/dashboard/InvoiceStatusBadge';
 import PatientFormModal from '../../components/dashboard/PatientFormModal';
@@ -258,7 +258,6 @@ export default function InvoicePage() {
 
   const [invoice, setInvoice] = useState(null);
   const [appointment, setAppointment] = useState(null);
-  const [patients, setPatients] = useState(null);
   const [patient, setPatient] = useState(null);
   const [addingPatient, setAddingPatient] = useState(false);
   const [form, setForm] = useState(null);
@@ -289,8 +288,6 @@ export default function InvoicePage() {
           notes: '',
         });
       } else {
-        const { data } = await patientsApi.list();
-        setPatients(data);
         setForm({ items: [{ ...EMPTY_ITEM }], discount: '0', notes: '' });
       }
     } catch (err) {
@@ -393,7 +390,6 @@ export default function InvoicePage() {
               <Card.Header>Patient</Card.Header>
               <Card.Body>
                 <PatientPicker
-                  patients={patients}
                   selected={patient}
                   onSelect={setPatient}
                   onAdd={() => setAddingPatient(true)}
@@ -516,7 +512,6 @@ export default function InvoicePage() {
           show={addingPatient}
           onHide={() => setAddingPatient(false)}
           onCreated={(created) => {
-            setPatients((list) => [created, ...list]);
             setPatient(created);
             setAddingPatient(false);
           }}

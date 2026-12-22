@@ -925,3 +925,46 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: 0 4px 4px 0;
 }
 .is-refreshing { opacity: 0.6; transition: opacity 0.2s ease; }
+
+/* ---------- Paging and activity log (Phase 3) ---------- */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--hms-border);
+}
+
+.is-refreshing {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+.activity-when {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-action {
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--hms-primary-soft);
+  color: var(--hms-primary-dark);
+  white-space: nowrap;
+}
+
+.activity-action.is-warning {
+  background: #fdecea;
+  color: #9b1c1c;
+}
+
+@media (max-width: 767.98px) {
+  .activity-table thead {
+    display: none;
+  }
+}

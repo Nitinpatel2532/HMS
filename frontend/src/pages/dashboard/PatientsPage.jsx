@@ -8,12 +8,14 @@ import { ROLES } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import { EmptyState, ErrorState, PageHeader } from '../../components/dashboard/common';
 import LabReportsPanel from '../../components/dashboard/LabReportsPanel';
+import Pager from '../../components/dashboard/Pager';
 import PatientFormModal from '../../components/dashboard/PatientFormModal';
 import PageLoader from '../../components/PageLoader';
 import { GENDERS } from '../../utils/constants';
 import { getErrorMessage } from '../../utils/errors';
 import { formatDate } from '../../utils/format';
-import useApi from '../../utils/useApi';
+import useDebounced from '../../utils/useDebounced';
+import usePagedApi from '../../utils/usePagedApi';
 import usePageTitle from '../../utils/usePageTitle';
 
 const GENDER_LABELS = Object.fromEntries(GENDERS.map((g) => [g.value, g.label]));
@@ -22,27 +24,21 @@ export default function PatientsPage() {
   usePageTitle('Patients');
   const { user } = useAuth();
   const canDelete = user.role === ROLES.ADMIN;
-  const { data, setData, loading, error, reload } = useApi(patientsApi.list);
-
   const [search, setSearch] = useState('');
+  const term = useDebounced(search.trim());
+  const params = useMemo(() => ({ search: term }), [term]);
+  const { rows, count, page, pageSize, setPage, loading, error, reload } = usePagedApi(patientsApi.list, params);
+
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [adding, setAdding] = useState(false);
   const [reportsFor, setReportsFor] = useState(null);
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return data || [];
-    return (data || []).filter((p) =>
-      [p.full_name, p.email, p.phone].some((v) => v?.toLowerCase().includes(term)),
-    );
-  }, [data, search]);
-
   const confirmDelete = async () => {
     setDeleting(true);
     try {
       await patientsApi.remove(toDelete.id);
-      setData((list) => list.filter((p) => p.id !== toDelete.id));
+      reload();
       toast.success(`${toDelete.full_name || toDelete.email} was removed.`);
       setToDelete(null);
     } catch (err) {
@@ -67,7 +63,9 @@ export default function PatientsPage() {
 
       <Card className="panel">
         <Card.Header className="d-flex justify-content-between align-items-center gap-2 flex-wrap">
-          <span>{data ? `${data.length} ${data.length === 1 ? 'patient' : 'patients'}` : 'Patients'}</span>
+          <span>
+            {rows ? `${count.toLocaleString('en-IN')} ${count === 1 ? 'patient' : 'patients'}${term ? ' found' : ''}` : 'Patients'}
+          </span>
           <Form.Control
             size="sm"
             type="search"
@@ -78,14 +76,14 @@ export default function PatientsPage() {
           />
         </Card.Header>
 
-        {loading ? (
+        {loading && !rows ? (
           <PageLoader />
         ) : error ? (
           <div className="p-3">
             <ErrorState message={error} onRetry={reload} />
           </div>
-        ) : filtered.length ? (
-          <div className="table-responsive">
+        ) : rows.length ? (
+          <div className={`table-responsive ${loading ? 'is-refreshing' : ''}`}>
             <Table hover className="data-table align-middle mb-0">
               <thead>
                 <tr>
@@ -99,7 +97,7 @@ export default function PatientsPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((p) => (
+                {rows.map((p) => (
                   <tr key={p.id}>
                     <td className="fw-semibold">{p.full_name || '—'}</td>
                     <td>{p.email}</td>
@@ -154,16 +152,18 @@ export default function PatientsPage() {
             </Table>
           </div>
         ) : (
-          <EmptyState icon={FaUserSlash} title={search ? 'No patients match your search' : 'No patients yet'} />
+          <EmptyState icon={FaUserSlash} title={term ? 'No patients match your search' : 'No patients yet'} />
         )}
+        <Pager page={page} pageSize={pageSize} count={count} onPage={setPage} disabled={loading} noun="patients" />
       </Card>
 
       <PatientFormModal
         show={adding}
         onHide={() => setAdding(false)}
-        onCreated={(patient) => {
-          setData((list) => [patient, ...(list || [])]);
+        onCreated={() => {
           setAdding(false);
+          if (page === 1) reload();
+          else setPage(1);
         }}
       />
 

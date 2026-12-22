@@ -10,6 +10,7 @@ import {
   FaFileInvoice,
   FaFileMedical,
   FaExternalLinkAlt,
+  FaHistory,
   FaHome,
   FaSignOutAlt,
   FaSitemap,
@@ -39,6 +40,7 @@ const NAV_BY_ROLE = {
     { to: '/dashboard/doctors', label: 'Doctors', icon: FaUserMd },
     { to: '/dashboard/departments', label: 'Departments', icon: FaSitemap },
     { to: '/dashboard/patients', label: 'Patients', icon: FaUsers },
+    { to: '/dashboard/activity', label: 'Activity log', icon: FaHistory },
   ],
   [ROLES.RECEPTIONIST]: [
     { to: '/dashboard/reception', label: 'Overview', icon: FaTachometerAlt },

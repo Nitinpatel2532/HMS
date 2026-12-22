@@ -3,7 +3,7 @@ import logging
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.utils import timezone
 from rest_framework import generics, status, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -13,8 +13,11 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from audit.log import Action, record
+from myhospital.emails import EmailDeliveryError
+
 from .models import EmailOTP, User
-from .otp import EmailDeliveryError, OTPError, issue_otp, verify_otp
+from .otp import OTPError, issue_otp, verify_otp
 from .permissions import IsAdmin, IsAdminOrReceptionist
 from .serializers import (
     ForgotPasswordSerializer,
@@ -55,6 +58,7 @@ class RegisterView(APIView):
     """Create a patient account, then email an OTP to finish signing in."""
 
     permission_classes = [AllowAny]
+    throttle_scope = "register"
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
@@ -75,6 +79,7 @@ class LoginView(APIView):
     """Step 1 of login: check the password and email an OTP. No tokens are issued here."""
 
     permission_classes = [AllowAny]
+    throttle_scope = "login"
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -83,6 +88,7 @@ class LoginView(APIView):
 
         user = authenticate(request, email=email, password=serializer.validated_data["password"])
         if user is None:
+            record(request, Action.LOGIN_FAILED, f"Wrong password or unknown email: {email}", actor_email=email)
             return Response(
                 {"detail": "Invalid email or password."}, status=status.HTTP_401_UNAUTHORIZED
             )
@@ -98,6 +104,7 @@ class VerifyOTPView(APIView):
     """Step 2 of login: check the OTP and issue JWT tokens."""
 
     permission_classes = [AllowAny]
+    throttle_scope = "otp"
 
     def post(self, request):
         serializer = VerifyOTPSerializer(data=request.data)
@@ -110,11 +117,13 @@ class VerifyOTPView(APIView):
         try:
             verify_otp(user, EmailOTP.Purpose.LOGIN, serializer.validated_data["otp"])
         except OTPError as exc:
+            record(request, Action.LOGIN_FAILED, f"Wrong sign-in code: {user.email}", actor=user)
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
         user.is_email_verified = True
         user.last_login = timezone.now()
         user.save(update_fields=["is_email_verified", "last_login"])
+        record(request, Action.LOGIN, f"Signed in: {user.email}", actor=user)
 
         return Response({**tokens_for(user), "user": UserSerializer(user).data})
 
@@ -123,6 +132,7 @@ class ForgotPasswordView(APIView):
     """Email a password-reset OTP. Always answers the same way so emails can't be probed."""
 
     permission_classes = [AllowAny]
+    throttle_scope = "password"
 
     def post(self, request):
         serializer = ForgotPasswordSerializer(data=request.data)
@@ -142,6 +152,7 @@ class ForgotPasswordView(APIView):
 
 class ResetPasswordView(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = "password"
 
     def post(self, request):
         serializer = ResetPasswordSerializer(data=request.data)
@@ -164,6 +175,7 @@ class ResetPasswordView(APIView):
 
         user.set_password(data["new_password"])
         user.save(update_fields=["password"])
+        record(request, Action.PASSWORD_RESET, f"Reset password: {user.email}", actor=user)
 
         # Sign the user out everywhere.
         for token in OutstandingToken.objects.filter(user=user):
@@ -201,7 +213,8 @@ class MeView(generics.RetrieveUpdateAPIView):
 
 class PatientViewSet(viewsets.ModelViewSet):
     """Patients, for admin and reception. Reception can add walk-in patients;
-    only admins can delete."""
+    only admins can delete. ?search= matches name, email or mobile; add ?page=
+    for pages."""
 
     http_method_names = ["get", "post", "patch", "delete", "options"]
 
@@ -209,12 +222,32 @@ class PatientViewSet(viewsets.ModelViewSet):
         return PatientCreateSerializer if self.action == "create" else UserSerializer
 
     def get_queryset(self):
-        return User.objects.filter(role=User.Role.PATIENT).order_by("-date_joined")
+        queryset = User.objects.filter(role=User.Role.PATIENT).order_by("-date_joined", "-id")
+        term = self.request.query_params.get("search", "").strip()
+        if term:
+            words = term.split()
+            for word in words:
+                queryset = queryset.filter(
+                    Q(first_name__icontains=word)
+                    | Q(last_name__icontains=word)
+                    | Q(email__icontains=word)
+                    | Q(phone__icontains=word)
+                )
+        return queryset
+
+    def perform_create(self, serializer):
+        patient = serializer.save()
+        record(self.request, Action.PATIENT_CREATED, f"Added patient {patient.full_name or patient.email}", target=patient)
 
     def get_permissions(self):
         if self.action == "destroy":
             return [IsAdmin()]
         return [IsAdminOrReceptionist()]
+
+    def perform_destroy(self, instance):
+        label = f"Deleted patient {instance.full_name or instance.email} ({instance.email})"
+        instance.delete()
+        record(self.request, Action.PATIENT_DELETED, label)
 
     def destroy(self, request, *args, **kwargs):
         try:

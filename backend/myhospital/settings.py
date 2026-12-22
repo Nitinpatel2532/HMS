@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "billing",
     "labreports",
     "analytics",
+    "audit",
 ]
 
 MIDDLEWARE = [
@@ -106,6 +107,34 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    "DEFAULT_PAGINATION_CLASS": "myhospital.pagination.OptionalPageNumberPagination",
+    "EXCEPTION_HANDLER": "myhospital.exceptions.api_exception_handler",
+    # Applied only to views that set `throttle_scope` (the sign-in endpoints).
+    "DEFAULT_THROTTLE_CLASSES": [
+        "myhospital.throttling.IPRateThrottle",
+        "myhospital.throttling.EmailRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "login": config("THROTTLE_LOGIN", default="30/min"),
+        "login_email": config("THROTTLE_LOGIN_EMAIL", default="10/hour"),
+        "otp": config("THROTTLE_OTP", default="30/min"),
+        "otp_email": config("THROTTLE_OTP_EMAIL", default="15/hour"),
+        "register": config("THROTTLE_REGISTER", default="20/hour"),
+        "register_email": config("THROTTLE_REGISTER_EMAIL", default="5/hour"),
+        "password": config("THROTTLE_PASSWORD", default="10/hour"),
+        "password_email": config("THROTTLE_PASSWORD_EMAIL", default="5/hour"),
+    },
+    # Number of trusted proxies in front of the app, for reading the client IP.
+    "NUM_PROXIES": config("NUM_PROXIES", default=None, cast=lambda v: None if v in (None, "") else int(v)),
+}
+
+# Rate-limit counters live in the database, so every server worker shares them.
+# The table is created by a migration (audit 0002).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "hms_cache",
+    }
 }
 
 SIMPLE_JWT = {
@@ -128,7 +157,14 @@ BREVO_API_KEY = config("BREVO_API_KEY", default="")
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="no-reply@hopewell.local")
 OTP_EXPIRY_MINUTES = config("OTP_EXPIRY_MINUTES", default=5, cast=int)
 
-# Shown on prescription PDFs.
+# Appointment reminders are sent by POST /api/internal/send-reminders/ with the
+# header X-Cron-Secret set to this value (see .github/workflows/reminders.yml).
+# Leave empty to turn the endpoint off; `manage.py send_reminders` always works.
+CRON_SECRET = config("CRON_SECRET", default="")
+# Used for links in emails. Defaults to the first allowed frontend origin.
+FRONTEND_URL = config("FRONTEND_URL", default=(CORS_ALLOWED_ORIGINS or ["http://localhost:5173"])[0]).rstrip("/")
+
+# Shown on prescription PDFs and emails.
 HOSPITAL_NAME = config("HOSPITAL_NAME", default="Hopewell Hospital")
 HOSPITAL_ADDRESS = config("HOSPITAL_ADDRESS", default="123 Hopewell Street, Bhopal")
 HOSPITAL_PHONE = config("HOSPITAL_PHONE", default="+91 98765 43210")

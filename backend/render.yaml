@@ -26,3 +26,6 @@ services:
         sync: false
       - key: DEFAULT_FROM_EMAIL
         sync: false
+      # Same value as the CRON_SECRET GitHub secret used by the reminders workflow.
+      - key: CRON_SECRET
+        sync: false

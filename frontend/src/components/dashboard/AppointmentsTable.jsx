@@ -24,6 +24,7 @@ export default function AppointmentsTable({
   onStatusChange,
   busyId,
   linkFor,
+  className = '',
 }) {
   const [toCancel, setToCancel] = useState(null);
   const statusesFor = (a) => (onStatusChange ? a.allowed_statuses || [] : []);
@@ -37,7 +38,7 @@ export default function AppointmentsTable({
 
   return (
     <>
-      <div className="table-responsive">
+      <div className={`table-responsive ${className}`}>
         <Table hover className="data-table align-middle mb-0">
           <thead>
             <tr>

@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ButtonGroup, Card, Form, ToggleButton } from 'react-bootstrap';
 import { FaCalendarTimes } from 'react-icons/fa';
-import { appointmentsApi } from '../../api/endpoints';
+import { appointmentsApi, departmentsApi, doctorsApi } from '../../api/endpoints';
 import { ROLES } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import AppointmentsTable from '../../components/dashboard/AppointmentsTable';
 import { EmptyState, ErrorState, PageHeader } from '../../components/dashboard/common';
+import Pager from '../../components/dashboard/Pager';
 import PageLoader from '../../components/PageLoader';
 import { STATUS } from '../../utils/constants';
-import { todayISO } from '../../utils/format';
 import useApi from '../../utils/useApi';
+import useDebounced from '../../utils/useDebounced';
+import usePagedApi from '../../utils/usePagedApi';
 import useAppointmentActions from '../../utils/useAppointmentActions';
 import usePageTitle from '../../utils/usePageTitle';
 import { visitLinksFor } from '../../utils/visits';
@@ -21,48 +23,43 @@ const WHEN = [
   { value: 'all', label: 'All' },
 ];
 
-const unique = (items) => [...new Map(items.map((i) => [i.id, i])).values()].sort((a, b) => a.name.localeCompare(b.name));
+const noFilterLists = () => Promise.resolve({ data: { departments: [], doctors: [] } });
 
 export default function AppointmentsPage() {
   usePageTitle('Appointments');
   const { user } = useAuth();
   const isDoctor = user.role === ROLES.DOCTOR;
-  const { data, setData, loading, error, reload } = useApi(appointmentsApi.list);
-  const { changeStatus, busyId } = useAppointmentActions(setData);
-
   const [when, setWhen] = useState('upcoming');
   const [status, setStatus] = useState('');
   const [department, setDepartment] = useState('');
   const [doctor, setDoctor] = useState('');
   const [search, setSearch] = useState('');
+  const term = useDebounced(search.trim());
 
-  const departments = useMemo(
-    () => unique((data || []).map((a) => ({ id: String(a.department), name: a.department_name }))),
-    [data],
-  );
-  const doctors = useMemo(
-    () => unique((data || []).map((a) => ({ id: String(a.doctor), name: a.doctor_name }))),
-    [data],
-  );
+  // Department and doctor dropdowns (not needed for a doctor's own list).
+  const loadFilterLists = useCallback(async () => {
+    const [departments, doctors] = await Promise.all([departmentsApi.list(), doctorsApi.listAll()]);
+    return { data: { departments: departments.data, doctors: doctors.data } };
+  }, []);
+  const { data: lists } = useApi(isDoctor ? noFilterLists : loadFilterLists);
 
-  const filtered = useMemo(() => {
-    const today = todayISO();
-    const term = search.trim().toLowerCase();
-    const list = (data || []).filter((a) => {
-      if (when === 'upcoming' && a.date < today) return false;
-      if (when === 'today' && a.date !== today) return false;
-      if (when === 'past' && a.date >= today) return false;
-      if (status && a.status !== status) return false;
-      if (department && String(a.department) !== department) return false;
-      if (doctor && String(a.doctor) !== doctor) return false;
-      if (term && ![a.patient_name, a.patient_email, a.patient_phone].some((v) => v?.toLowerCase().includes(term))) {
-        return false;
-      }
-      return true;
-    });
-    const key = (a) => `${a.date} ${a.start_time}`;
-    return list.sort((a, b) => (when === 'past' ? key(b).localeCompare(key(a)) : key(a).localeCompare(key(b))));
-  }, [data, when, status, department, doctor, search]);
+  const params = useMemo(
+    () => ({
+      scope: when === 'all' ? undefined : when,
+      status: status || undefined,
+      department: department || undefined,
+      doctor: doctor || undefined,
+      search: term || undefined,
+    }),
+    [when, status, department, doctor, term],
+  );
+  const { rows, count, page, pageSize, setPage, setRows, loading, error, reload } = usePagedApi(
+    appointmentsApi.list,
+    params,
+  );
+  const { changeStatus, busyId } = useAppointmentActions(setRows);
+
+  const doctorsShown = (lists?.doctors || []).filter((d) => !department || String(d.department?.id) === department);
 
   return (
     <>
@@ -100,9 +97,18 @@ export default function AppointmentsPage() {
             </Form.Select>
             {!isDoctor && (
               <>
-                <Form.Select size="sm" value={department} onChange={(e) => setDepartment(e.target.value)} aria-label="Department" className="filter-input">
+                <Form.Select
+                  size="sm"
+                  value={department}
+                  onChange={(e) => {
+                    setDepartment(e.target.value);
+                    setDoctor('');
+                  }}
+                  aria-label="Department"
+                  className="filter-input"
+                >
                   <option value="">All departments</option>
-                  {departments.map((d) => (
+                  {(lists?.departments || []).map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
                     </option>
@@ -110,7 +116,7 @@ export default function AppointmentsPage() {
                 </Form.Select>
                 <Form.Select size="sm" value={doctor} onChange={(e) => setDoctor(e.target.value)} aria-label="Doctor" className="filter-input">
                   <option value="">All doctors</option>
-                  {doctors.map((d) => (
+                  {doctorsShown.map((d) => (
                     <option key={d.id} value={d.id}>
                       Dr. {d.name}
                     </option>
@@ -129,15 +135,16 @@ export default function AppointmentsPage() {
           </div>
         </Card.Header>
 
-        {loading ? (
+        {loading && !rows ? (
           <PageLoader />
         ) : error ? (
           <div className="p-3">
             <ErrorState message={error} onRetry={reload} />
           </div>
-        ) : filtered.length ? (
+        ) : rows.length ? (
           <AppointmentsTable
-            appointments={filtered}
+            className={loading ? 'is-refreshing' : ''}
+            appointments={rows}
             showPatient
             showDoctor={!isDoctor}
             onStatusChange={changeStatus}
@@ -147,6 +154,7 @@ export default function AppointmentsPage() {
         ) : (
           <EmptyState icon={FaCalendarTimes} title="No appointments match these filters" />
         )}
+        <Pager page={page} pageSize={pageSize} count={count} onPage={setPage} disabled={loading} noun="appointments" />
       </Card>
     </>
   );

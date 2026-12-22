@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 from accounts.models import User
 from appointments.models import Appointment
 from appointments.serializers import AppointmentSerializer
+from audit.log import Action, record
 
 from .access import can_edit, can_see_history, can_view
 from .models import Consultation
@@ -74,6 +75,14 @@ class ConsultationView(APIView):
                 appointment.status = Appointment.Status.COMPLETED
                 appointment.save(update_fields=["status", "updated_at"])
 
+        completed = serializer.validated_data.get("complete")
+        record(
+            request,
+            Action.CONSULTATION_SAVED,
+            f"{'Completed visit' if completed else 'Saved notes'} #{appointment.pk} for "
+            f"{appointment.patient.full_name or appointment.patient.email}",
+            target=appointment,
+        )
         consultation = get_consultation(appointment)
         return Response(
             {
