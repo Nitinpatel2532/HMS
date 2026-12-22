@@ -104,6 +104,16 @@ export default function DashboardLayout() {
         </div>
       </header>
 
+      {user.is_demo && (
+        <div className="demo-bar" role="note">
+          <strong>Live demo.</strong> Sample data, rebuilt every day. Try anything; deleting and settings
+          changes are turned off.
+          <button type="button" className="btn btn-link btn-sm p-0 ms-2 align-baseline" onClick={handleLogout}>
+            Exit demo
+          </button>
+        </div>
+      )}
+
       <div className="dash-body">
         <Offcanvas show={menuOpen} onHide={closeMenu} responsive="lg" className="dash-sidebar">
           <Offcanvas.Header closeButton>
@@ -120,7 +130,7 @@ export default function DashboardLayout() {
               <NavLink to="/" onClick={closeMenu} className="dash-nav-link">
                 <FaHome /> Hospital website
               </NavLink>
-              {user.role === ROLES.ADMIN && (
+              {user.role === ROLES.ADMIN && !user.is_demo && (
                 <a href={`${API_BASE_URL}/admin/`} target="_blank" rel="noreferrer" className="dash-nav-link">
                   <FaExternalLinkAlt /> Django admin
                 </a>

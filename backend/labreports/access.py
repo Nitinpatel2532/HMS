@@ -15,7 +15,8 @@ def doctor_treats(doctor_user, patient_id):
 
 def can_list(user, patient_id):
     if user.role in (User.Role.ADMIN, User.Role.RECEPTIONIST):
-        return True
+        # Demo staff stay inside the demo.
+        return not user.is_demo or User.objects.filter(pk=patient_id, is_demo=True).exists()
     if user.role == User.Role.PATIENT:
         return user.pk == patient_id
     return user.role == User.Role.DOCTOR and doctor_treats(user, patient_id)

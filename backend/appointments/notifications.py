@@ -53,6 +53,8 @@ def _message(appointment, kind):
 
 def notify(appointment, kind):
     """Queue an email for `kind`: booked, confirmed or cancelled."""
+    if appointment.patient.is_demo:
+        return  # demo patients have no real inbox
     to_email, to_name, subject, html = _message(appointment, kind)
     send_email_later(to_email, to_name, subject, html, text_for_console=f"(appointment {appointment.pk})")
 
@@ -72,7 +74,7 @@ def send_due_reminders(today=None):
     today = today or timezone.localdate()
     tomorrow = today + timedelta(days=1)
     due = Appointment.objects.select_related("patient", "doctor__user", "department").filter(
-        date=tomorrow, status__in=Appointment.ACTIVE_STATUSES, reminder_sent_at__isnull=True
+        date=tomorrow, status__in=Appointment.ACTIVE_STATUSES, reminder_sent_at__isnull=True, patient__is_demo=False
     )
     sent = failed = 0
     for appointment in due:

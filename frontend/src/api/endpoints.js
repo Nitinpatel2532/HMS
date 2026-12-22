@@ -77,3 +77,10 @@ export const auditApi = {
   list: (params) => api.get('/audit-log/', { params }),
   groups: () => api.get('/audit-log/groups/'),
 };
+
+export const demoApi = {
+  info: () => api.get('/demo/'),
+  // The first demo sign-in of the day also builds the sample data, and the free
+  // server may be waking up, so allow longer than usual.
+  login: (role) => api.post('/demo/login/', { role }, { timeout: 120000 }),
+};

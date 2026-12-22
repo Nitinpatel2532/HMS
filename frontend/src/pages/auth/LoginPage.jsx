@@ -6,7 +6,9 @@ import { authApi } from '../../api/endpoints';
 import { homePathFor } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import AuthCard from '../../components/auth/AuthCard';
+import DemoLogin from '../../components/auth/DemoLogin';
 import OtpStep from '../../components/auth/OtpStep';
+import useDemoInfo from '../../utils/useDemoInfo';
 import usePageTitle from '../../utils/usePageTitle';
 import { getErrorMessage } from '../../utils/errors';
 
@@ -15,6 +17,7 @@ export default function LoginPage() {
   const { user, completeLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const demo = useDemoInfo();
 
   const [step, setStep] = useState('credentials');
   const [email, setEmail] = useState('');
@@ -111,6 +114,7 @@ export default function LoginPage() {
           Staff (admin, doctor, reception) sign in here too.
         </p>
       </Form>
+      {demo?.enabled && <DemoLogin roles={demo.roles} />}
     </AuthCard>
   );
 }

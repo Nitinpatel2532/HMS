@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from accounts.models import User
 from appointments.models import Appointment
+from demo.scope import patient_allowed
 
 from .models import Invoice, InvoiceItem
 
@@ -99,6 +100,9 @@ class InvoiceSerializer(serializers.ModelSerializer):
                 )
         elif patient is None:
             raise serializers.ValidationError({"patient": "Choose the patient for this bill."})
+        request = self.context.get("request")
+        if request is not None and not patient_allowed(request.user, attrs.get("patient", patient)):
+            raise serializers.ValidationError({"patient": "Demo accounts can bill demo patients only."})
 
         items = attrs.get("items")
         if items is not None:

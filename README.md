@@ -37,6 +37,11 @@ Role-based hospital management app: Django REST Framework backend, React (Vite +
   address (counters in a database table, shared by every server worker)
 - **Activity log** for the admin: sign-ins (and failed ones), bookings, status changes, visit
   notes, bills and payments, lab reports, doctor and department changes
+- **Live demo**: one-click sign-in as admin, doctor, receptionist or patient from the login
+  page (no password or OTP). It opens on about two months of sample visits, prescriptions,
+  bills and lab reports, rebuilt automatically on the first demo sign-in of each day. Demo
+  accounts see demo patients only, cannot delete anything or change departments and real
+  doctors, and no email is sent to demo patients. Set `DEMO_MODE=False` to turn it off
 - **Emails to patients** when an appointment is booked, confirmed or cancelled, and a reminder
   the day before (sent once a day by a GitHub Actions schedule, see below)
 
@@ -98,6 +103,9 @@ Creates 4 doctors with weekly hours and a receptionist. Their emails are aliases
 (`you+dr-mehra@gmail.com`, `you+reception@gmail.com`, ...), so OTP codes reach your inbox.
 Default password: `Demo@12345`.
 
+`python manage.py reset_demo` builds (or rebuilds) the live-demo data at once. Without it,
+the first click on a demo button does the same.
+
 ## API overview
 
 | Method | Endpoint | Who |
@@ -134,6 +142,8 @@ Default password: `Demo@12345`.
 | GET | `/api/analytics/?days=7\|30\|90\|365` | Admin |
 | GET | `/api/invoices/summary/` | Admin, Receptionist: totals for the same filters as the list |
 | GET | `/api/audit-log/?group=&search=&date_from=&date_to=&page=` | Admin |
+| GET | `/api/demo/` | Anyone: whether the live demo is on |
+| POST | `/api/demo/login/` (`role`: admin, doctor, reception, patient) | Anyone, when the demo is on |
 | POST | `/api/internal/send-reminders/` | The scheduler, with header `X-Cron-Secret` |
 
 Lists of patients, appointments and bills accept `?search=`, and return pages

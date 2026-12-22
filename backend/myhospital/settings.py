@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "labreports",
     "analytics",
     "audit",
+    "demo",
 ]
 
 MIDDLEWARE = [
@@ -102,7 +103,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # REST framework + JWT
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # JWT, plus the limits on demo accounts (demo/guard.py).
+        "demo.guard.DemoAwareJWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -123,6 +125,7 @@ REST_FRAMEWORK = {
         "register_email": config("THROTTLE_REGISTER_EMAIL", default="5/hour"),
         "password": config("THROTTLE_PASSWORD", default="10/hour"),
         "password_email": config("THROTTLE_PASSWORD_EMAIL", default="5/hour"),
+        "demo": config("THROTTLE_DEMO", default="20/min"),
     },
     # Number of trusted proxies in front of the app, for reading the client IP.
     "NUM_PROXIES": config("NUM_PROXIES", default=None, cast=lambda v: None if v in (None, "") else int(v)),
@@ -156,6 +159,10 @@ CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
 BREVO_API_KEY = config("BREVO_API_KEY", default="")
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="no-reply@hopewell.local")
 OTP_EXPIRY_MINUTES = config("OTP_EXPIRY_MINUTES", default=5, cast=int)
+
+# Public live demo: one-click demo sign-in for each role on the login page, with demo
+# data rebuilt once a day. Set DEMO_MODE=False to turn it off.
+DEMO_MODE = config("DEMO_MODE", default=True, cast=bool)
 
 # Appointment reminders are sent by POST /api/internal/send-reminders/ with the
 # header X-Cron-Secret set to this value (see .github/workflows/reminders.yml).

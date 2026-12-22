@@ -10,6 +10,7 @@ import Departments from '../components/home/Departments';
 import DoctorsCarousel from '../components/home/Doctors';
 import HeroCarousel from '../components/home/HeroCarousel';
 import Testimonials from '../components/home/Testimonials';
+import useDemoInfo from '../utils/useDemoInfo';
 import usePageTitle from '../utils/usePageTitle';
 
 const STEPS = [
@@ -19,6 +20,7 @@ const STEPS = [
 ];
 
 function BookingSteps() {
+  const demo = useDemoInfo();
   return (
     <section className="section section-tinted">
       <Container>
@@ -46,6 +48,13 @@ function BookingSteps() {
             I already have an account
           </Button>
         </div>
+        {demo?.enabled && (
+          <p className="text-center mt-3 mb-0">
+            <Link to="/login#demo" className="fw-semibold">
+              Just looking? Try the live demo as an admin, doctor, receptionist or patient →
+            </Link>
+          </p>
+        )}
       </Container>
     </section>
   );

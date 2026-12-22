@@ -33,6 +33,9 @@ class AuditLogListView(generics.ListAPIView):
 
     def get_queryset(self):
         queryset = AuditLog.objects.select_related("actor")
+        if self.request.user.is_demo:
+            # The demo admin sees the demo's activity only.
+            queryset = queryset.filter(actor__is_demo=True)
         params = self.request.query_params
         if params.get("group") in GROUPS:
             queryset = queryset.filter(action__startswith=params["group"] + ".")

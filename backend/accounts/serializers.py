@@ -36,9 +36,10 @@ class UserSerializer(serializers.ModelSerializer):
             "age",
             "role",
             "is_email_verified",
+            "is_demo",
             "date_joined",
         ]
-        read_only_fields = ["id", "email", "role", "is_email_verified", "date_joined"]
+        read_only_fields = ["id", "email", "role", "is_email_verified", "is_demo", "date_joined"]
 
     def validate_phone(self, value):
         return validate_phone_number(value)
@@ -54,7 +55,7 @@ class PatientCreateSerializer(UserSerializer):
     can set one later with "Forgot password" if they want to use the portal."""
 
     class Meta(UserSerializer.Meta):
-        read_only_fields = ["id", "role", "is_email_verified", "date_joined"]
+        read_only_fields = ["id", "role", "is_email_verified", "is_demo", "date_joined"]
         extra_kwargs = {
             "email": {"validators": []},
             "first_name": {"required": True, "allow_blank": False},
