@@ -27,6 +27,8 @@ class UserSerializer(serializers.ModelSerializer):
             "last_name",
             "full_name",
             "phone",
+            "blood_group",
+            "address",
             "role",
             "is_email_verified",
             "date_joined",

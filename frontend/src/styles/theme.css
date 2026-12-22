@@ -560,3 +560,148 @@ h1, h2, h3, h4, h5, h6 {
 .detail-list dd:last-child {
   margin-bottom: 0;
 }
+
+/* ---------- Phase 2: booking, schedule, statuses ---------- */
+.status-badge {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.row-inactive td {
+  opacity: 0.55;
+}
+
+.row-inactive td:last-child {
+  opacity: 1;
+}
+
+.reason {
+  max-width: 220px;
+}
+
+.step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--hms-primary);
+  color: #fff;
+  font-size: 0.8rem;
+  display: inline-grid;
+  place-items: center;
+}
+
+.step-muted .card-body {
+  opacity: 0.7;
+}
+
+.step-muted .step-dot {
+  background: #b8c4d1;
+}
+
+.choice-card {
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  border: 1.5px solid var(--hms-border);
+  border-radius: 12px;
+  padding: 1rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.choice-card:hover {
+  border-color: var(--hms-primary);
+}
+
+.choice-card.selected {
+  border-color: var(--hms-primary);
+  background: var(--hms-primary-soft);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.fee {
+  font-weight: 700;
+  color: var(--hms-primary);
+  white-space: nowrap;
+}
+
+.date-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.date-chip,
+.slot {
+  flex-shrink: 0;
+  background: #fff;
+  border: 1.5px solid var(--hms-border);
+  border-radius: 10px;
+  padding: 0.45rem 0.8rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--hms-ink);
+  white-space: nowrap;
+}
+
+.date-chip:hover,
+.slot:hover {
+  border-color: var(--hms-primary);
+  color: var(--hms-primary);
+}
+
+.date-chip.selected,
+.slot.selected {
+  background: var(--hms-primary);
+  border-color: var(--hms-primary);
+  color: #fff;
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 0.5rem;
+}
+
+@media (min-width: 992px) {
+  .booking-summary {
+    position: sticky;
+    top: 84px;
+  }
+}
+
+.schedule-day {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--hms-border);
+}
+
+.schedule-day-name {
+  width: 100px;
+  flex-shrink: 0;
+  font-weight: 600;
+  padding-top: 0.3rem;
+}
+
+.schedule-block {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.schedule-block .form-control {
+  max-width: 130px;
+}
+
+@media (max-width: 576px) {
+  .schedule-day {
+    flex-wrap: wrap;
+  }
+
+  .schedule-day-name {
+    width: 100%;
+  }
+}

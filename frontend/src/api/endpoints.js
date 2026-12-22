@@ -11,10 +11,27 @@ export const authApi = {
   resetPassword: (data) => api.post('/auth/password/reset/', data),
 };
 
+export const departmentsApi = {
+  list: () => api.get('/departments/'),
+  create: (data) => api.post('/departments/', data),
+  update: (id, data) => api.patch(`/departments/${id}/`, data),
+  remove: (id) => api.delete(`/departments/${id}/`),
+};
+
+export const doctorsApi = {
+  list: (params) => api.get('/doctors/', { params }),
+  listAll: () => api.get('/doctors/', { params: { include_inactive: 1 } }),
+  create: (data) => api.post('/doctors/', data),
+  update: (id, data) => api.patch(`/doctors/${id}/`, data),
+  me: () => api.get('/doctors/me/'),
+  saveSchedule: (id, data) => api.put(`/doctors/${id}/schedule/`, data),
+  slots: (id, date) => api.get(`/doctors/${id}/slots/`, { params: { date } }),
+};
+
 export const appointmentsApi = {
-  list: () => api.get('/appointments/'),
+  list: (params) => api.get('/appointments/', { params }),
   create: (data) => api.post('/appointments/', data),
-  options: () => api.get('/appointments/options/'),
+  setStatus: (id, status) => api.post(`/appointments/${id}/status/`, { status }),
 };
 
 export const patientsApi = {

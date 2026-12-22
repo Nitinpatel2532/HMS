@@ -2,7 +2,7 @@
 
 Role-based hospital management app: Django REST Framework backend, React (Vite + Bootstrap) frontend, PostgreSQL.
 
-## Features (Phase 1)
+## Features
 
 - One custom `User` model with 4 roles: **Admin, Doctor, Receptionist, Patient**
 - Passwords hashed by Django; never returned by the API
@@ -11,7 +11,12 @@ Role-based hospital management app: Django REST Framework backend, React (Vite +
 - Forgot password with an emailed reset code
 - Role-based permissions on every API endpoint
 - Frontend: one API client (`VITE_API_URL`), automatic token refresh, protected routes, a dashboard per role
-- Patients book appointments; admin and reception see all patients and appointments
+- **Departments** managed by the admin (21 seeded, add / rename / deactivate)
+- **Doctors**: profile (department, qualification, experience, fee), weekly working hours and visit length
+- **Slot booking**: department → doctor → date → free slot. A slot can be held by only one
+  active appointment (database constraint), so double booking is impossible
+- **Status flow**: booked → confirmed → completed, or cancelled, with rules per role
+  (patients cancel their own future visits, reception confirms, doctors complete)
 
 ## Run with Docker (one command)
 
@@ -57,8 +62,19 @@ The frontend reads the backend URL from `VITE_API_URL` (`frontend/.env.developme
 
 ## Creating staff accounts
 
-Patients register themselves. Doctors and receptionists are created by an admin in
-Django admin (`/admin/` → Users → Add user → choose the role).
+Patients register themselves. Admins add doctors from **Dashboard → Doctors** (leave the
+password empty and the doctor sets one with "Forgot password"). Receptionists are created
+in Django admin (`/admin/` → Users → Add user → role Receptionist).
+
+### Demo data
+
+```bash
+python manage.py seed_demo --email you@gmail.com
+```
+
+Creates 4 doctors with weekly hours and a receptionist. Their emails are aliases of yours
+(`you+dr-mehra@gmail.com`, `you+reception@gmail.com`, ...), so OTP codes reach your inbox.
+Default password: `Demo@12345`.
 
 ## API overview
 
@@ -74,9 +90,16 @@ Django admin (`/admin/` → Users → Add user → choose the role).
 | POST | `/api/auth/password/reset/` | Anyone with a reset code |
 | GET | `/api/patients/` | Admin, Receptionist |
 | DELETE | `/api/patients/<id>/` | Admin |
-| GET | `/api/appointments/` | Signed in (patients see only their own) |
-| POST | `/api/appointments/` | Patient |
-| GET | `/api/appointments/options/` | Anyone |
+| GET | `/api/departments/` | Anyone (admins also see inactive) |
+| POST/PATCH/DELETE | `/api/departments/<id>/` | Admin |
+| GET | `/api/doctors/?department=<id>` | Anyone |
+| POST/PATCH | `/api/doctors/<id>/` | Admin |
+| GET | `/api/doctors/me/` | Doctor |
+| GET/PUT | `/api/doctors/<id>/schedule/` | Admin, or the doctor themself |
+| GET | `/api/doctors/<id>/slots/?date=YYYY-MM-DD` | Anyone |
+| GET | `/api/appointments/?scope=today\|upcoming\|past&status=&doctor=` | Signed in (patients: own, doctors: theirs) |
+| POST | `/api/appointments/` | Patient (`doctor`, `date`, `start_time`, `reason`) |
+| POST | `/api/appointments/<id>/status/` | Depends on role and current status |
 
 ## Tests
 
@@ -93,6 +116,6 @@ python manage.py test
 
 ## Roadmap
 
-- **Phase 2:** departments, doctor schedules and slot booking, receptionist panel, prescriptions, billing, admin analytics
+- **Phase 2 (in progress):** ~~departments, doctor schedules and slot booking~~ done; next: receptionist panel, prescriptions, patient portal, billing, admin analytics
 - **Phase 3:** search/filters/pagination, rate limiting, audit log, reminder emails (Celery + Redis)
 - **Phase 4:** pytest, OpenAPI docs, CI, live demo

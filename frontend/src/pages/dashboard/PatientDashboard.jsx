@@ -8,17 +8,24 @@ import { EmptyState, ErrorState, PageHeader, StatCard } from '../../components/d
 import PageLoader from '../../components/PageLoader';
 import { todayISO } from '../../utils/format';
 import useApi from '../../utils/useApi';
+import useAppointmentActions from '../../utils/useAppointmentActions';
 import usePageTitle from '../../utils/usePageTitle';
+
+const ACTIVE = ['BOOKED', 'CONFIRMED'];
 
 export default function PatientDashboard() {
   usePageTitle('My dashboard');
   const { user } = useAuth();
-  const { data, loading, error, reload } = useApi(appointmentsApi.list);
+  const { data, setData, loading, error, reload } = useApi(appointmentsApi.list);
+  const { changeStatus, busyId } = useAppointmentActions(setData);
 
   const appointments = data || [];
   const today = todayISO();
-  const upcoming = appointments.filter((a) => a.date >= today).sort((a, b) => a.date.localeCompare(b.date));
-  const past = appointments.filter((a) => a.date < today);
+  const upcoming = appointments.filter((a) => ACTIVE.includes(a.status) && a.date >= today);
+  const history = appointments
+    .filter((a) => !upcoming.includes(a))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.start_time.localeCompare(a.start_time));
+  const completed = appointments.filter((a) => a.status === 'COMPLETED').length;
 
   return (
     <>
@@ -44,28 +51,28 @@ export default function PatientDashboard() {
               <StatCard label="Upcoming" value={upcoming.length} icon={FaCalendarAlt} />
             </Col>
             <Col sm={4}>
-              <StatCard label="Past visits" value={past.length} icon={FaHistory} tone="secondary" />
+              <StatCard label="Completed visits" value={completed} icon={FaCalendarCheck} tone="success" />
             </Col>
             <Col sm={4}>
-              <StatCard label="Total booked" value={appointments.length} icon={FaCalendarCheck} tone="success" />
+              <StatCard label="Total booked" value={appointments.length} icon={FaHistory} tone="secondary" />
             </Col>
           </Row>
 
           <Card className="panel mb-4">
             <Card.Header>Upcoming appointments</Card.Header>
             {upcoming.length ? (
-              <AppointmentsTable appointments={upcoming} />
+              <AppointmentsTable appointments={upcoming} onStatusChange={changeStatus} busyId={busyId} />
             ) : (
               <EmptyState icon={FaCalendarAlt} title="No upcoming appointments">
-                <Link to="/dashboard/patient/book">Book your first appointment</Link>
+                <Link to="/dashboard/patient/book">Book an appointment</Link>
               </EmptyState>
             )}
           </Card>
 
-          {past.length > 0 && (
+          {history.length > 0 && (
             <Card className="panel">
-              <Card.Header>Past appointments</Card.Header>
-              <AppointmentsTable appointments={past} />
+              <Card.Header>History</Card.Header>
+              <AppointmentsTable appointments={history} />
             </Card>
           )}
         </>
