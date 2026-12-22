@@ -3,7 +3,7 @@ services:
     name: myhospital-backend
     env: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && python manage.py ensure_admin
     startCommand: gunicorn myhospital.wsgi:application
     envVars:
       - key: DJANGO_SETTINGS_MODULE
@@ -25,6 +25,11 @@ services:
       - key: BREVO_API_KEY
         sync: false
       - key: DEFAULT_FROM_EMAIL
+        sync: false
+      # Admin login; ensure_admin creates it or resets its password on every deploy.
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
       # Same value as the CRON_SECRET GitHub secret used by the reminders workflow.
       - key: CRON_SECRET

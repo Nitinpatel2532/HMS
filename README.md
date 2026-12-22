@@ -76,6 +76,8 @@ pip install -r requirements.txt
 cp .env.example .env              # then set DATABASE_URL
 python manage.py migrate
 python manage.py createsuperuser  # becomes an Admin
+# On a host: set DJANGO_SUPERUSER_EMAIL / DJANGO_SUPERUSER_PASSWORD and run
+# `python manage.py ensure_admin` after migrate; it creates the admin or resets its password.
 python manage.py runserver
 
 # Frontend (new terminal)
