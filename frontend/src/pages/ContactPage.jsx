@@ -1,13 +1,22 @@
 import { Card, Col, Container, Row } from 'react-bootstrap';
-import { FaAmbulance, FaClock, FaEnvelope, FaMapMarkerAlt, FaPhone } from 'react-icons/fa';
+import { FaClock, FaEnvelope, FaMapMarkerAlt, FaPhone } from 'react-icons/fa';
+import { Link } from 'react-router-dom';
+import { HOSPITAL } from '../utils/hospital';
 import usePageTitle from '../utils/usePageTitle';
 
 const ITEMS = [
-  { icon: FaAmbulance, title: 'Emergency (24x7)', body: <a href="tel:18001234567">1800-123-4567</a> },
-  { icon: FaPhone, title: 'Reception', body: <a href="tel:+919876543210">+91 98765 43210</a> },
-  { icon: FaEnvelope, title: 'Email', body: <a href="mailto:info@hopewellhospital.com">info@hopewellhospital.com</a> },
-  { icon: FaMapMarkerAlt, title: 'Address', body: '123 Hopewell Street, Bhopal' },
-  { icon: FaClock, title: 'OPD hours', body: 'Mon–Sat, 9:00 AM – 6:00 PM' },
+  { icon: FaPhone, title: 'Phone (emergency and enquiries)', body: <a href={HOSPITAL.phoneHref}>{HOSPITAL.phone}</a> },
+  { icon: FaEnvelope, title: 'Email', body: <a href={`mailto:${HOSPITAL.email}`}>{HOSPITAL.email}</a> },
+  { icon: FaMapMarkerAlt, title: 'Address', body: HOSPITAL.address },
+  {
+    icon: FaClock,
+    title: 'OPD timings',
+    body: (
+      <>
+        Each doctor has their own days. See them on the <Link to="/doctors">doctors page</Link>.
+      </>
+    ),
+  },
 ];
 
 export default function ContactPage() {
@@ -17,11 +26,11 @@ export default function ContactPage() {
       <Container>
         <div className="section-heading">
           <h1 className="h2">Contact us</h1>
-          <p>We are here to help, day and night.</p>
+          <p>Call us for emergencies, or for help with booking.</p>
         </div>
         <Row className="g-4 justify-content-center">
           {ITEMS.map(({ icon: Icon, title, body }) => (
-            <Col sm={6} lg={4} key={title}>
+            <Col sm={6} lg={3} key={title}>
               <Card className="info-card h-100">
                 <Card.Body>
                   <Icon className="info-icon" />

@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -161,5 +162,23 @@ class SummaryView(APIView):
                     for d in doctors
                 ],
                 "payment_methods": methods,
+            }
+        )
+
+
+class PublicStatsView(APIView):
+    """A few live numbers for the public home page. No personal data."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        doctors = DoctorProfile.objects.filter(is_active=True, user__is_active=True, department__is_active=True)
+        return Response(
+            {
+                "doctors": doctors.count(),
+                "departments": doctors.values("department").distinct().count(),
+                "visits_completed": Appointment.objects.filter(status=S.COMPLETED).count(),
+                "patients": User.objects.filter(role=User.Role.PATIENT, is_active=True).count(),
             }
         )

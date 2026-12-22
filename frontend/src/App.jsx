@@ -2,16 +2,14 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { homePathFor, ROLES } from './auth/roles';
 import { useAuth } from './auth/useAuth';
-import About from './components/home/About';
-import LatestBlog from './components/home/Blog';
-import Departments from './components/home/Departments';
-import DoctorsCarousel from './components/home/Doctors';
 import DashboardLayout from './layouts/DashboardLayout';
 import PublicLayout from './layouts/PublicLayout';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ContactPage from './pages/ContactPage';
+import DepartmentsListPage from './pages/DepartmentsListPage';
+import PublicDoctorsPage from './pages/DoctorsPage';
 import ActivityLogPage from './pages/dashboard/ActivityLogPage';
 import AnalyticsPage from './pages/dashboard/AnalyticsPage';
 import AppointmentsPage from './pages/dashboard/AppointmentsPage';
@@ -43,10 +41,8 @@ export default function App() {
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
-        <Route path="about" element={<About showMore={false} />} />
-        <Route path="departments" element={<Departments />} />
-        <Route path="doctors" element={<DoctorsCarousel />} />
-        <Route path="blog" element={<LatestBlog />} />
+        <Route path="departments" element={<DepartmentsListPage />} />
+        <Route path="doctors" element={<PublicDoctorsPage />} />
         <Route path="contact" element={<ContactPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
@@ -54,6 +50,8 @@ export default function App() {
 
         {/* Old URLs, kept so existing links still work */}
         <Route path="doctor" element={<Navigate to="/doctors" replace />} />
+        <Route path="about" element={<Navigate to="/" replace />} />
+        <Route path="blog" element={<Navigate to="/" replace />} />
         <Route path="patientlogin" element={<Navigate to="/login" replace />} />
         <Route path="superlogin" element={<Navigate to="/login" replace />} />
         <Route path="sendotp" element={<Navigate to="/login" replace />} />

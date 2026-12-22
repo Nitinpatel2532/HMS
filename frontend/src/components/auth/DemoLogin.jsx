@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Spinner } from 'react-bootstrap';
 import toast from 'react-hot-toast';
 import { FaUserCog, FaUserInjured, FaUserMd, FaUserTie } from 'react-icons/fa';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { homePathFor } from '../../auth/roles';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import { getErrorMessage } from '../../utils/errors';
 
@@ -17,7 +16,6 @@ const ROLES = {
 /** One-click sign-in to the live demo, one button per role. */
 export default function DemoLogin({ roles }) {
   const { demoLogin } = useAuth();
-  const navigate = useNavigate();
   const [busy, setBusy] = useState('');
   const location = useLocation();
   const section = useRef(null);
@@ -31,8 +29,8 @@ export default function DemoLogin({ roles }) {
     setBusy(role);
     try {
       const user = await demoLogin(role);
+      // The login page sends the signed-in user on (back to where they came from, or home).
       toast.success(`You're in the demo as ${user.first_name} (${role}).`);
-      navigate(homePathFor(user.role), { replace: true });
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not start the demo. Please try again.'));
       setBusy('');

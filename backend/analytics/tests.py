@@ -79,3 +79,15 @@ class AnalyticsTests(APITestCase):
         for user in (self.patient, self.doctor.user, make_user("r@example.com", User.Role.RECEPTIONIST)):
             auth(self.client, user)
             self.assertEqual(self.client.get(reverse("analytics-summary")).status_code, 403)
+
+
+class PublicStatsTests(APITestCase):
+    def test_counts_active_doctors_and_departments_only(self):
+        make_doctor("a@example.com")
+        hidden = make_doctor("b@example.com")
+        hidden.is_active = False
+        hidden.save()
+        data = self.client.get(reverse("public-stats")).data
+        self.assertEqual(data["doctors"], 1)
+        self.assertEqual(data["departments"], 1)
+        self.assertEqual(set(data), {"doctors", "departments", "visits_completed", "patients"})
