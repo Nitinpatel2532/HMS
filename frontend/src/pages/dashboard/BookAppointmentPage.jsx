@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card, Col, Form, Row, Spinner } from 'react-bootstrap';
 import toast from 'react-hot-toast';
 import { FaCalendarTimes, FaUserMd } from 'react-icons/fa';
@@ -71,6 +71,18 @@ export default function BookAppointmentPage() {
     setAddingPatient(false);
   };
 
+  // Opened from the doctors page with ?doctor=<id>: choose that doctor's department, then the doctor.
+  const preselectDoctor = useRef(searchParams.get('doctor'));
+  useEffect(() => {
+    if (!preselectDoctor.current) return;
+    doctorsApi
+      .get(preselectDoctor.current)
+      .then(({ data }) => setDepartmentId(String(data.department.id)))
+      .catch(() => {
+        preselectDoctor.current = null;
+      });
+  }, []);
+
   // Doctors for the chosen department.
   useEffect(() => {
     setDoctor(null);
@@ -79,7 +91,13 @@ export default function BookAppointmentPage() {
     let ignore = false;
     doctorsApi
       .list({ department: departmentId })
-      .then(({ data }) => !ignore && setDoctors(data))
+      .then(({ data }) => {
+        if (ignore) return;
+        setDoctors(data);
+        const wanted = data.find((d) => String(d.id) === preselectDoctor.current);
+        preselectDoctor.current = null;
+        if (wanted) setDoctor(wanted);
+      })
       .catch((err) => !ignore && toast.error(getErrorMessage(err)));
     return () => {
       ignore = true;

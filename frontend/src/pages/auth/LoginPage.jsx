@@ -25,8 +25,12 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // Came from a page that needed sign-in (e.g. "Book" on a doctor): go back there after.
+  const from = location.state?.from;
+  const back = from?.pathname?.startsWith('/dashboard') ? `${from.pathname}${from.search || ''}` : null;
+
   if (user && step === 'credentials') {
-    return <Navigate to={homePathFor(user.role)} replace />;
+    return <Navigate to={back || homePathFor(user.role)} replace />;
   }
 
   const handleCredentials = async (e) => {
@@ -46,8 +50,7 @@ export default function LoginPage() {
   const handleVerify = async (otp) => {
     const signedIn = await completeLogin(email, otp);
     toast.success(`Welcome back, ${signedIn.first_name || 'there'}!`);
-    const from = location.state?.from?.pathname;
-    navigate(from && from.startsWith('/dashboard') ? from : homePathFor(signedIn.role), { replace: true });
+    navigate(back || homePathFor(signedIn.role), { replace: true });
   };
 
   if (step === 'otp') {

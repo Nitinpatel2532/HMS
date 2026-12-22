@@ -1,60 +1,210 @@
-import AOS from 'aos';
-import 'aos/dist/aos.css';
-import { useEffect } from 'react';
 import { Button, Col, Container, Row } from 'react-bootstrap';
-import { FaCalendarCheck, FaEnvelopeOpenText, FaUserPlus } from 'react-icons/fa';
+import {
+  FaArrowRight,
+  FaCalendarCheck,
+  FaFileInvoice,
+  FaFileMedical,
+  FaFilePrescription,
+  FaPhoneAlt,
+  FaPlayCircle,
+} from 'react-icons/fa';
 import { Link } from 'react-router-dom';
-import About from '../components/home/About';
-import LatestBlog from '../components/home/Blog';
-import Departments from '../components/home/Departments';
-import DoctorsCarousel from '../components/home/Doctors';
-import HeroCarousel from '../components/home/HeroCarousel';
-import Testimonials from '../components/home/Testimonials';
+import { analyticsApi, departmentsApi, doctorsApi } from '../api/endpoints';
+import hospitalImg from '../assets/image/hospital.jpg';
+import { useAuth } from '../auth/useAuth';
+import DepartmentCard from '../components/site/DepartmentCard';
+import DoctorCard from '../components/site/DoctorCard';
+import { bookPathFor } from '../utils/booking';
+import { HOSPITAL } from '../utils/hospital';
+import useApi from '../utils/useApi';
 import useDemoInfo from '../utils/useDemoInfo';
 import usePageTitle from '../utils/usePageTitle';
 
-const STEPS = [
-  { icon: FaUserPlus, title: 'Create an account', text: 'Register with your email and mobile number.' },
-  { icon: FaEnvelopeOpenText, title: 'Verify your email', text: 'Enter the 6-digit code we send you.' },
-  { icon: FaCalendarCheck, title: 'Book a visit', text: 'Choose a department and a date that suits you.' },
+const DEPARTMENTS_SHOWN = 8;
+const DOCTORS_SHOWN = 6;
+
+// What patients can really do on this site.
+const FEATURES = [
+  { icon: FaCalendarCheck, title: 'Book a real slot', text: 'Pick a doctor, a day and a free time. The slot is held for you, no double booking.' },
+  { icon: FaFilePrescription, title: 'Prescription online', text: 'After your visit, see the diagnosis and medicines and download the prescription PDF.' },
+  { icon: FaFileMedical, title: 'Lab reports in one place', text: 'Reports from the hospital appear in your account. You can add outside reports too.' },
+  { icon: FaFileInvoice, title: 'Bills and receipts', text: 'See what you paid for each visit and download the receipt.' },
 ];
 
-function BookingSteps() {
+function Stat({ value, label }) {
+  return (
+    <div className="hero-stat">
+      <div className="hero-stat-value">{value == null ? '–' : value.toLocaleString('en-IN')}</div>
+      <div className="hero-stat-label">{label}</div>
+    </div>
+  );
+}
+
+function Hero() {
+  const { user } = useAuth();
   const demo = useDemoInfo();
+  const { data: stats } = useApi(analyticsApi.publicStats);
+
+  return (
+    <section className="home-hero">
+      <Container>
+        <Row className="align-items-center g-5">
+          <Col lg={6}>
+            <span className="eyebrow">{HOSPITAL.name}, {HOSPITAL.city}</span>
+            <h1 className="home-title">See the right specialist, without the queue.</h1>
+            <p className="home-lead">
+              Book an OPD appointment online, then get your prescription, lab reports and bills in one account.
+            </p>
+            <div className="d-flex flex-wrap gap-2 mb-4">
+              <Button as={Link} to={bookPathFor(user)} size="lg">
+                Book an appointment
+              </Button>
+              {demo?.enabled && !user && (
+                <Button as={Link} to="/login#demo" size="lg" variant="outline-primary">
+                  <FaPlayCircle className="me-2" />
+                  Try the live demo
+                </Button>
+              )}
+            </div>
+            <div className="hero-stats">
+              <Stat value={stats?.doctors} label="Doctors" />
+              <Stat value={stats?.departments} label="Specialities" />
+              <Stat value={stats?.visits_completed} label="Visits completed" />
+            </div>
+          </Col>
+          <Col lg={6}>
+            <div className="home-hero-media">
+              <img src={hospitalImg} alt={`${HOSPITAL.name} building`} />
+              <a href={HOSPITAL.phoneHref} className="hero-call">
+                <FaPhoneAlt />
+                <span>
+                  <small>Emergency and enquiries</small>
+                  <strong>{HOSPITAL.phone}</strong>
+                </span>
+              </a>
+            </div>
+          </Col>
+        </Row>
+      </Container>
+    </section>
+  );
+}
+
+function SectionHeader({ title, text, link, linkLabel }) {
+  return (
+    <div className="home-section-head">
+      <div>
+        <h2>{title}</h2>
+        {text && <p>{text}</p>}
+      </div>
+      {link && (
+        <Link to={link} className="fw-semibold text-nowrap">
+          {linkLabel} <FaArrowRight className="ms-1" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function DepartmentsSection() {
+  const { data } = useApi(departmentsApi.list);
+  const withDoctors = (data || []).filter((d) => d.doctor_count > 0).sort((a, b) => b.doctor_count - a.doctor_count);
+  if (!withDoctors.length) return null;
+  return (
+    <section className="section section-tinted" id="departments">
+      <Container>
+        <SectionHeader
+          title="Specialities"
+          text="Departments with doctors seeing patients now."
+          link="/departments"
+          linkLabel="All departments"
+        />
+        <Row className="g-3">
+          {withDoctors.slice(0, DEPARTMENTS_SHOWN).map((d) => (
+            <Col sm={6} lg={3} key={d.id}>
+              <DepartmentCard department={d} />
+            </Col>
+          ))}
+        </Row>
+      </Container>
+    </section>
+  );
+}
+
+function DoctorsSection() {
+  const { data } = useApi(doctorsApi.list);
+  if (!data?.length) return null;
+  return (
+    <section className="section" id="doctors">
+      <Container>
+        <SectionHeader
+          title="Our doctors"
+          text="Fees and OPD days are kept up to date by the hospital."
+          link="/doctors"
+          linkLabel={`All ${data.length} doctors`}
+        />
+        <Row className="g-3">
+          {data.slice(0, DOCTORS_SHOWN).map((doctor) => (
+            <Col sm={6} lg={4} key={doctor.id}>
+              <DoctorCard doctor={doctor} />
+            </Col>
+          ))}
+        </Row>
+      </Container>
+    </section>
+  );
+}
+
+function FeaturesSection() {
   return (
     <section className="section section-tinted">
       <Container>
-        <div className="section-heading">
-          <h2>Book an appointment in 3 steps</h2>
-          <p>Skip the queue at the reception desk.</p>
-        </div>
-        <Row className="g-4 mb-4">
-          {STEPS.map(({ icon: Icon, title, text }, index) => (
-            <Col md={4} key={title}>
-              <div className="step-card">
-                <div className="step-number">{index + 1}</div>
-                <Icon className="step-icon" />
-                <h3 className="h5">{title}</h3>
-                <p className="text-muted mb-0">{text}</p>
+        <SectionHeader title="Your visit, online" text="Everything after you book stays in your account." />
+        <Row className="g-3">
+          {FEATURES.map(({ icon: Icon, title, text }) => (
+            <Col sm={6} lg={3} key={title}>
+              <div className="feature-card">
+                <Icon className="feature-icon" aria-hidden="true" />
+                <h3 className="h6">{title}</h3>
+                <p className="mb-0">{text}</p>
               </div>
             </Col>
           ))}
         </Row>
-        <div className="text-center d-flex gap-2 justify-content-center flex-wrap">
-          <Button as={Link} to="/register" size="lg">
-            Register now
-          </Button>
-          <Button as={Link} to="/login" size="lg" variant="outline-primary">
-            I already have an account
-          </Button>
+      </Container>
+    </section>
+  );
+}
+
+function CallToAction() {
+  const { user } = useAuth();
+  return (
+    <section className="section">
+      <Container>
+        <div className="home-cta">
+          <div>
+            <h2 className="h4 mb-1">Ready to book?</h2>
+            <p className="mb-0">
+              {user ? 'Choose a doctor and a free slot.' : 'Create a free account with your email, then choose a doctor and a free slot.'}
+            </p>
+          </div>
+          <div className="d-flex flex-wrap gap-2">
+            {user ? (
+              <Button as={Link} to={bookPathFor(user)} size="lg" variant="light">
+                Book an appointment
+              </Button>
+            ) : (
+              <>
+                <Button as={Link} to="/register" size="lg" variant="light">
+                  Create account
+                </Button>
+                <Button as={Link} to="/login" size="lg" variant="outline-light">
+                  Sign in
+                </Button>
+              </>
+            )}
+          </div>
         </div>
-        {demo?.enabled && (
-          <p className="text-center mt-3 mb-0">
-            <Link to="/login#demo" className="fw-semibold">
-              Just looking? Try the live demo as an admin, doctor, receptionist or patient →
-            </Link>
-          </p>
-        )}
       </Container>
     </section>
   );
@@ -62,20 +212,13 @@ function BookingSteps() {
 
 export default function HomePage() {
   usePageTitle();
-
-  useEffect(() => {
-    AOS.init({ duration: 700, once: true });
-  }, []);
-
   return (
     <>
-      <HeroCarousel />
-      <div data-aos="fade-up"><About /></div>
-      <div data-aos="fade-up"><Departments /></div>
-      <div data-aos="fade-up"><BookingSteps /></div>
-      <div data-aos="fade-up"><DoctorsCarousel /></div>
-      <div data-aos="fade-up"><Testimonials /></div>
-      <div data-aos="fade-up"><LatestBlog /></div>
+      <Hero />
+      <DepartmentsSection />
+      <DoctorsSection />
+      <FeaturesSection />
+      <CallToAction />
     </>
   );
 }

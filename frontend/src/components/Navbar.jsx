@@ -4,14 +4,12 @@ import { FaCalendarPlus, FaUserCircle } from 'react-icons/fa';
 import { Link, NavLink } from 'react-router-dom';
 import logo from '../assets/image/logo.png';
 import { homePathFor, ROLES } from '../auth/roles';
+import { bookPathFor } from '../utils/booking';
 import { useAuth } from '../auth/useAuth';
 
 const LINKS = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/about', label: 'About' },
-  { to: '/doctors', label: 'Doctors' },
   { to: '/departments', label: 'Departments' },
-  { to: '/blog', label: 'Blog' },
+  { to: '/doctors', label: 'Doctors' },
   { to: '/contact', label: 'Contact' },
 ];
 
@@ -20,7 +18,8 @@ export default function SiteNavbar() {
   const [expanded, setExpanded] = useState(false);
   const close = () => setExpanded(false);
 
-  const bookTarget = !user || user.role === ROLES.PATIENT ? '/dashboard/patient/book' : homePathFor(user.role);
+  // Doctors have no booking page; they go to their dashboard.
+  const bookTarget = user?.role === ROLES.DOCTOR ? homePathFor(user.role) : bookPathFor(user);
 
   return (
     <Navbar expand="lg" sticky="top" className="site-navbar" expanded={expanded} onToggle={setExpanded}>
@@ -34,8 +33,8 @@ export default function SiteNavbar() {
 
         <Navbar.Collapse id="main-nav">
           <Nav className="me-auto">
-            {LINKS.map(({ to, label, end }) => (
-              <Nav.Link key={to} as={NavLink} to={to} end={end} onClick={close}>
+            {LINKS.map(({ to, label }) => (
+              <Nav.Link key={to} as={NavLink} to={to} onClick={close}>
                 {label}
               </Nav.Link>
             ))}

@@ -21,6 +21,7 @@ export const departmentsApi = {
 export const doctorsApi = {
   list: (params) => api.get('/doctors/', { params }),
   listAll: () => api.get('/doctors/', { params: { include_inactive: 1 } }),
+  get: (id) => api.get(`/doctors/${id}/`),
   create: (data) => api.post('/doctors/', data),
   update: (id, data) => api.patch(`/doctors/${id}/`, data),
   me: () => api.get('/doctors/me/'),
@@ -71,6 +72,7 @@ export const labReportsApi = {
 
 export const analyticsApi = {
   summary: (days) => api.get('/analytics/', { params: { days } }),
+  publicStats: () => api.get('/public-stats/'),
 };
 
 export const auditApi = {
