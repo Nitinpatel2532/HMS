@@ -292,3 +292,40 @@ class PatientAdminApiTests(APITestCase):
         response = self.walk_in(date_of_birth=future)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("date_of_birth", response.data)
+
+
+class EnsureAdminCommandTests(APITestCase):
+    def run_command(self, **env):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        out = StringIO()
+        with patch.dict("os.environ", env, clear=False):
+            call_command("ensure_admin", stdout=out)
+        return out.getvalue()
+
+    def test_creates_admin_when_missing(self):
+        out = self.run_command(DJANGO_SUPERUSER_EMAIL="Boss@Example.com", DJANGO_SUPERUSER_PASSWORD="New@Pass123")
+        self.assertIn("created", out)
+        user = User.objects.get(email="boss@example.com")
+        self.assertTrue(user.is_superuser and user.is_staff)
+        self.assertEqual(user.role, User.Role.ADMIN)
+        self.assertTrue(user.check_password("New@Pass123"))
+
+    def test_resets_password_of_existing_admin(self):
+        User.objects.create_superuser(email="boss@example.com", password="Old@Pass123", first_name="A", last_name="B")
+        out = self.run_command(DJANGO_SUPERUSER_EMAIL="boss@example.com", DJANGO_SUPERUSER_PASSWORD="New@Pass123")
+        self.assertIn("updated", out)
+        self.assertEqual(User.objects.filter(email="boss@example.com").count(), 1)
+        self.assertTrue(User.objects.get(email="boss@example.com").check_password("New@Pass123"))
+
+    def test_skips_without_env(self):
+        with patch.dict("os.environ", {}, clear=False):
+            import os
+
+            os.environ.pop("DJANGO_SUPERUSER_EMAIL", None)
+            os.environ.pop("DJANGO_SUPERUSER_PASSWORD", None)
+            out = self.run_command()
+        self.assertIn("skipped", out)
+        self.assertFalse(User.objects.filter(is_superuser=True).exists())
