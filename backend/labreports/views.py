@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
+from audit.log import Action, record
 
 from .access import can_delete, can_download, can_list, can_upload
 from .models import LabReport
@@ -50,6 +51,12 @@ class LabReportListView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         report = serializer.save()
+        record(
+            request,
+            Action.REPORT_UPLOADED,
+            f"Uploaded \"{report.title}\" for {report.patient.full_name or report.patient.email}",
+            target=report,
+        )
         return Response(
             LabReportSerializer(report, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
@@ -70,7 +77,9 @@ class LabReportDetailView(APIView):
                 {"detail": "Only the person who uploaded this report can remove it."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        label = f"Deleted lab report \"{report.title}\" (patient #{report.patient_id})"
         report.delete()
+        record(request, Action.REPORT_DELETED, label)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

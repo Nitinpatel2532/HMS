@@ -31,6 +31,14 @@ Role-based hospital management app: Django REST Framework backend, React (Vite +
   doctors and admins can
 - **Analytics** for the admin: revenue, appointments, busiest departments, top doctors and
   payment methods over 7 days to a year
+- **Search and pages**: patients, appointments, bills and the activity log are searched and
+  paged on the server, so lists stay fast as data grows
+- **Rate limits** on sign-in, OTP, registration and password reset, per IP and per email
+  address (counters in a database table, shared by every server worker)
+- **Activity log** for the admin: sign-ins (and failed ones), bookings, status changes, visit
+  notes, bills and payments, lab reports, doctor and department changes
+- **Emails to patients** when an appointment is booked, confirmed or cancelled, and a reminder
+  the day before (sent once a day by a GitHub Actions schedule, see below)
 
 ## Run with Docker (one command)
 
@@ -124,6 +132,12 @@ Default password: `Demo@12345`.
 | GET/POST | `/api/lab-reports/?patient=<id>` | Patient (own), their doctors, admin, reception (multipart upload) |
 | GET | `/api/lab-reports/<id>/file/` | Patient, their doctors, admin |
 | GET | `/api/analytics/?days=7\|30\|90\|365` | Admin |
+| GET | `/api/invoices/summary/` | Admin, Receptionist: totals for the same filters as the list |
+| GET | `/api/audit-log/?group=&search=&date_from=&date_to=&page=` | Admin |
+| POST | `/api/internal/send-reminders/` | The scheduler, with header `X-Cron-Secret` |
+
+Lists of patients, appointments and bills accept `?search=`, and return pages
+(`{count, next, previous, results}`) when `?page=` is given (`page_size` up to 100).
 
 ## Tests
 
@@ -137,9 +151,13 @@ python manage.py test
 - **Backend on Render**: `backend/render.yaml`. Set `DATABASE_URL`, `BREVO_API_KEY` and
   `DEFAULT_FROM_EMAIL` in the Render dashboard.
 - **Frontend on Vercel**: root directory `frontend`. `vercel.json` sends every route to `index.html`.
+- **Appointment reminders**: `.github/workflows/reminders.yml` runs every day at 18:00 India
+  time and calls `/api/internal/send-reminders/`. Set the same random `CRON_SECRET` on Render
+  and as a GitHub Actions secret, plus a `BACKEND_URL` secret. Without them the workflow skips.
+  `python manage.py send_reminders` does the same by hand.
 
 ## Roadmap
 
 - **Phase 2 (done):** departments, doctor schedules, slot booking, reception desk, prescriptions, billing, lab reports, admin analytics
-- **Phase 3:** search/filters/pagination, rate limiting, audit log, reminder emails (Celery + Redis)
+- **Phase 3 (done):** search, filters and pages, rate limiting, activity log, appointment emails and reminders
 - **Phase 4:** pytest, OpenAPI docs, CI, live demo

@@ -9,6 +9,7 @@ from rest_framework.response import Response
 
 from accounts.models import User
 from accounts.permissions import HasRole, IsAdmin
+from audit.log import Action, record
 
 from .models import Availability, DoctorProfile
 from .serializers import DoctorSerializer, DoctorWriteSerializer, ScheduleSerializer
@@ -63,6 +64,15 @@ class DoctorViewSet(
             queryset = queryset.filter(department_id=department)
         return queryset
 
+    def perform_create(self, serializer):
+        doctor = serializer.save()
+        record(self.request, Action.DOCTOR_SAVED, f"Added doctor Dr. {doctor.user.full_name}", target=doctor)
+
+    def perform_update(self, serializer):
+        doctor = serializer.save()
+        state = "" if doctor.is_active else " (inactive)"
+        record(self.request, Action.DOCTOR_SAVED, f"Updated Dr. {doctor.user.full_name}{state}", target=doctor)
+
     @action(detail=False, methods=["get"])
     def me(self, request):
         profile = DoctorProfile.objects.filter(user=request.user).first()
@@ -96,6 +106,7 @@ class DoctorViewSet(
                 for block in serializer.validated_data["availability"]
             )
         doctor.refresh_from_db()
+        record(request, Action.SCHEDULE_SAVED, f"Changed working hours of Dr. {doctor.user.full_name}", target=doctor)
         return Response(DoctorSerializer(doctor, context={"request": request}).data)
 
     @action(detail=True, methods=["get"])

@@ -41,15 +41,7 @@ export default function BookAppointmentPage() {
   const isStaff = user.role === ROLES.ADMIN || user.role === ROLES.RECEPTIONIST;
   const [searchParams] = useSearchParams();
 
-  const request = useCallback(async () => {
-    const [departments, patients] = await Promise.all([
-      departmentsApi.list(),
-      isStaff ? patientsApi.list() : Promise.resolve({ data: [] }),
-    ]);
-    return { data: { departments: departments.data, patients: patients.data } };
-  }, [isStaff]);
-  const { data, setData, loading, error, reload } = useApi(request);
-  const departments = data?.departments;
+  const { data: departments, loading, error, reload } = useApi(departmentsApi.list);
 
   const [patient, setPatient] = useState(null);
   const [addingPatient, setAddingPatient] = useState(false);
@@ -67,13 +59,14 @@ export default function BookAppointmentPage() {
   // Opened from the Patients page with ?patient=<id>: pick that patient.
   const preselectId = searchParams.get('patient');
   useEffect(() => {
-    if (isStaff && preselectId && data?.patients) {
-      setPatient((current) => current || data.patients.find((p) => String(p.id) === preselectId) || null);
-    }
-  }, [isStaff, preselectId, data]);
+    if (!isStaff || !preselectId) return;
+    patientsApi
+      .get(preselectId)
+      .then(({ data }) => setPatient((current) => current || data))
+      .catch(() => toast.error('Could not find that patient. Search for them below.'));
+  }, [isStaff, preselectId]);
 
   const handlePatientAdded = (created) => {
-    setData((d) => ({ ...d, patients: [created, ...d.patients] }));
     setPatient(created);
     setAddingPatient(false);
   };
@@ -165,7 +158,6 @@ export default function BookAppointmentPage() {
           {isStaff && (
             <Step number={1} title="Patient">
               <PatientPicker
-                patients={data.patients}
                 selected={patient}
                 onSelect={setPatient}
                 onAdd={() => setAddingPatient(true)}

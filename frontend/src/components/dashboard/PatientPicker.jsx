@@ -1,6 +1,9 @@
-import { useMemo, useState } from 'react';
-import { Button, Col, Form, Row } from 'react-bootstrap';
+import { useEffect, useState } from 'react';
+import { Button, Col, Form, Row, Spinner } from 'react-bootstrap';
 import { FaUserPlus } from 'react-icons/fa';
+import { patientsApi } from '../../api/endpoints';
+import { getErrorMessage } from '../../utils/errors';
+import useDebounced from '../../utils/useDebounced';
 
 const PATIENTS_SHOWN = 6;
 
@@ -9,17 +12,23 @@ const patientFacts = (p) =>
     .filter(Boolean)
     .join(' · ');
 
-/** Reception / admin: search for the patient, or add a walk-in (onAdd). */
-export default function PatientPicker({ patients, selected, onSelect, onAdd }) {
+/** Reception / admin: search the server for the patient, or add a walk-in (onAdd). */
+export default function PatientPicker({ selected, onSelect, onAdd }) {
   const [search, setSearch] = useState('');
+  const term = useDebounced(search.trim());
+  const [result, setResult] = useState({ term: null, rows: [], count: 0, error: '' });
 
-  const matches = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const list = term
-      ? patients.filter((p) => [p.full_name, p.email, p.phone].some((v) => v?.toLowerCase().includes(term)))
-      : patients;
-    return list.slice(0, PATIENTS_SHOWN);
-  }, [patients, search]);
+  useEffect(() => {
+    if (selected) return undefined;
+    let current = true;
+    patientsApi
+      .list({ search: term, page: 1, page_size: PATIENTS_SHOWN })
+      .then(({ data }) => current && setResult({ term, rows: data.results, count: data.count, error: '' }))
+      .catch((err) => current && setResult({ term, rows: [], count: 0, error: getErrorMessage(err, 'Could not search patients.') }));
+    return () => {
+      current = false;
+    };
+  }, [term, selected]);
 
   if (selected) {
     return (
@@ -34,6 +43,8 @@ export default function PatientPicker({ patients, selected, onSelect, onAdd }) {
       </div>
     );
   }
+
+  const searching = result.term !== term;
 
   return (
     <>
@@ -51,17 +62,28 @@ export default function PatientPicker({ patients, selected, onSelect, onAdd }) {
           New patient
         </Button>
       </div>
-      {matches.length ? (
-        <Row className="g-2">
-          {matches.map((p) => (
-            <Col md={6} key={p.id}>
-              <button type="button" className="choice-card compact" onClick={() => onSelect(p)}>
-                <div className="fw-semibold">{p.full_name || p.email}</div>
-                <div className="small text-muted">{patientFacts(p) || p.email}</div>
-              </button>
-            </Col>
-          ))}
-        </Row>
+      {result.error ? (
+        <p className="text-danger mb-0">{result.error}</p>
+      ) : result.rows.length ? (
+        <>
+          <Row className={`g-2 ${searching ? 'opacity-50' : ''}`}>
+            {result.rows.map((p) => (
+              <Col md={6} key={p.id}>
+                <button type="button" className="choice-card compact" onClick={() => onSelect(p)}>
+                  <div className="fw-semibold">{p.full_name || p.email}</div>
+                  <div className="small text-muted">{patientFacts(p) || p.email}</div>
+                </button>
+              </Col>
+            ))}
+          </Row>
+          {result.count > result.rows.length && (
+            <p className="text-muted small mt-2 mb-0">
+              Showing {result.rows.length} of {result.count}. Type more of the name or mobile to narrow it down.
+            </p>
+          )}
+        </>
+      ) : searching ? (
+        <Spinner size="sm" animation="border" role="status" aria-label="Searching" />
       ) : (
         <p className="text-muted mb-0">
           No patient found. Use <strong>New patient</strong> to add them.
@@ -70,4 +92,3 @@ export default function PatientPicker({ patients, selected, onSelect, onAdd }) {
     </>
   );
 }
-

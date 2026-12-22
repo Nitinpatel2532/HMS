@@ -44,13 +44,15 @@ export const consultationsApi = {
 };
 
 export const patientsApi = {
-  list: () => api.get('/patients/'),
+  list: (params) => api.get('/patients/', { params }),
+  get: (id) => api.get(`/patients/${id}/`),
   create: (data) => api.post('/patients/', data),
   remove: (id) => api.delete(`/patients/${id}/`),
 };
 
 export const invoicesApi = {
   list: (params) => api.get('/invoices/', { params }),
+  summary: (params) => api.get('/invoices/summary/', { params }),
   get: (id) => api.get(`/invoices/${id}/`),
   create: (data) => api.post('/invoices/', data),
   update: (id, data) => api.patch(`/invoices/${id}/`, data),
@@ -69,4 +71,9 @@ export const labReportsApi = {
 
 export const analyticsApi = {
   summary: (days) => api.get('/analytics/', { params: { days } }),
+};
+
+export const auditApi = {
+  list: (params) => api.get('/audit-log/', { params }),
+  groups: () => api.get('/audit-log/groups/'),
 };
