@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { authApi } from '../api/endpoints';
+import { authApi, demoApi } from '../api/endpoints';
 import { SESSION_EXPIRED_EVENT, tokenStorage } from './tokenStorage';
 import { AuthContext } from './useAuth';
 
@@ -29,14 +29,21 @@ export default function AuthProvider({ children }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
-  // Step 2 of login: the OTP is correct, so the backend sends tokens.
-  const completeLogin = useCallback(async (email, otp) => {
-    const { data } = await authApi.verifyOtp(email, otp);
+  const startSession = useCallback((data) => {
     tokenStorage.setTokens(data);
     tokenStorage.setUser(data.user);
     setUser(data.user);
     return data.user;
   }, []);
+
+  // Step 2 of login: the OTP is correct, so the backend sends tokens.
+  const completeLogin = useCallback(
+    async (email, otp) => startSession((await authApi.verifyOtp(email, otp)).data),
+    [startSession],
+  );
+
+  // Live demo: sign in as the demo account for a role (no password or OTP).
+  const demoLogin = useCallback(async (role) => startSession((await demoApi.login(role)).data), [startSession]);
 
   const updateUser = useCallback((data) => {
     tokenStorage.setUser(data);
@@ -55,8 +62,8 @@ export default function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, checking, isAuthenticated: Boolean(user), completeLogin, updateUser, logout }),
-    [user, checking, completeLogin, updateUser, logout],
+    () => ({ user, checking, isAuthenticated: Boolean(user), completeLogin, demoLogin, updateUser, logout }),
+    [user, checking, completeLogin, demoLogin, updateUser, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

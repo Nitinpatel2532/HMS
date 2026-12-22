@@ -10,6 +10,7 @@ from accounts.models import User
 from appointments.models import Appointment
 from appointments.serializers import AppointmentSerializer
 from audit.log import Action, record
+from demo.scope import demo_scoped
 
 from .access import can_edit, can_see_history, can_view
 from .models import Consultation
@@ -25,6 +26,7 @@ def visible_appointment(request, pk):
         queryset = queryset.filter(patient=user)
     elif user.role == User.Role.DOCTOR:
         queryset = queryset.filter(doctor__user=user)
+    queryset = demo_scoped(queryset, user)
     return get_object_or_404(queryset, pk=pk)
 
 

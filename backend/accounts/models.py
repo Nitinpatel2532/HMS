@@ -66,6 +66,9 @@ class User(AbstractUser):
     address = models.CharField(max_length=255, blank=True)
     gender = models.CharField(max_length=1, choices=Gender.choices, blank=True)
     date_of_birth = models.DateField(null=True, blank=True)
+    # Accounts and patients of the public live demo (see the `demo` app). Demo users
+    # only see demo patients and cannot delete or change settings.
+    is_demo = models.BooleanField(default=False, editable=False, db_index=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["first_name", "last_name"]

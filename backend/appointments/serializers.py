@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from accounts.models import User
+from demo.scope import patient_allowed
 from doctors.models import DoctorProfile
 from doctors.slots import available_slots, booking_window, slot_end
 
@@ -89,6 +90,8 @@ class BookAppointmentSerializer(serializers.Serializer):
             attrs["patient"] = user
         elif not attrs.get("patient"):
             raise serializers.ValidationError({"patient": "Choose the patient for this appointment."})
+        elif not patient_allowed(user, attrs["patient"]):
+            raise serializers.ValidationError({"patient": "Demo accounts can book demo patients only."})
 
         doctor = attrs["doctor"]
         if not (doctor.is_active and doctor.user.is_active and doctor.department.is_active):

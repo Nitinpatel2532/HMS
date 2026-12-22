@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from accounts.models import User
 from accounts.permissions import IsAdminOrReceptionist
 from audit.log import Action, record
+from demo.scope import demo_scoped
 
 from .models import Invoice
 from .pdf import build_invoice_pdf
@@ -53,6 +54,7 @@ class InvoiceViewSet(
             queryset = queryset.filter(patient=user)
         elif user.role == User.Role.DOCTOR:
             return queryset.none()
+        queryset = demo_scoped(queryset, user)
 
         params = self.request.query_params
         if params.get("status") and self.action != "summary":

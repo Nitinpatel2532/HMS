@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from accounts.models import User
 from accounts.permissions import HasRole
 from audit.log import Action, record
+from demo.scope import demo_scoped
 
 from .models import Appointment
 from .notifications import notify, notify_status
@@ -47,6 +48,7 @@ class AppointmentViewSet(
             queryset = queryset.filter(patient=user)
         elif user.role == User.Role.DOCTOR:
             queryset = queryset.filter(doctor__user=user)
+        queryset = demo_scoped(queryset, user)
 
         params = self.request.query_params
         if params.get("status"):

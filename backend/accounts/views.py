@@ -14,6 +14,7 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from audit.log import Action, record
+from demo.scope import demo_scoped
 from myhospital.emails import EmailDeliveryError
 
 from .models import EmailOTP, User
@@ -223,6 +224,7 @@ class PatientViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = User.objects.filter(role=User.Role.PATIENT).order_by("-date_joined", "-id")
+        queryset = demo_scoped(queryset, self.request.user, patient_field=None)
         term = self.request.query_params.get("search", "").strip()
         if term:
             words = term.split()
@@ -236,7 +238,8 @@ class PatientViewSet(viewsets.ModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
-        patient = serializer.save()
+        # Patients added from a demo account belong to the demo (removed at its next rebuild).
+        patient = serializer.save(is_demo=self.request.user.is_demo)
         record(self.request, Action.PATIENT_CREATED, f"Added patient {patient.full_name or patient.email}", target=patient)
 
     def get_permissions(self):
