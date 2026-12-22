@@ -23,6 +23,14 @@ Role-based hospital management app: Django REST Framework backend, React (Vite +
   follow-up date, with the patient's earlier visits alongside. Patients see the notes once the
   visit is completed; reception never sees medical notes
 - **Prescription PDF** for every completed visit, downloadable by the patient, doctor and admin
+- **Billing**: reception bills a visit (consultation fee pre-filled) or any other charge, adds
+  discounts, takes payment (cash / UPI / card) and prints a receipt PDF. Paid bills are locked,
+  and a paid visit can no longer be cancelled. Patients see and download their bills
+- **Lab reports**: PDF / JPG / PNG up to 5 MB, stored in the database (Render's free disk is
+  wiped on every deploy). Reception files reports but cannot open them; the patient, their
+  doctors and admins can
+- **Analytics** for the admin: revenue, appointments, busiest departments, top doctors and
+  payment methods over 7 days to a year
 
 ## Run with Docker (one command)
 
@@ -110,6 +118,12 @@ Default password: `Demo@12345`.
 | GET | `/api/appointments/<id>/history/` | The visit's doctor or admin: the patient's earlier visits |
 | GET | `/api/appointments/<id>/prescription/` | PDF, same readers as the consultation |
 | POST | `/api/patients/` | Admin, Receptionist (walk-in patient) |
+| GET/POST/PATCH | `/api/invoices/` | Admin, Receptionist (patients: read their own) |
+| POST | `/api/invoices/<id>/pay/` · `/cancel/` | Admin, Receptionist |
+| GET | `/api/invoices/<id>/pdf/` | Staff, or the bill's patient |
+| GET/POST | `/api/lab-reports/?patient=<id>` | Patient (own), their doctors, admin, reception (multipart upload) |
+| GET | `/api/lab-reports/<id>/file/` | Patient, their doctors, admin |
+| GET | `/api/analytics/?days=7\|30\|90\|365` | Admin |
 
 ## Tests
 
@@ -126,6 +140,6 @@ python manage.py test
 
 ## Roadmap
 
-- **Phase 2 (in progress):** ~~departments, doctor schedules, slot booking, reception desk, prescriptions~~ done; next: billing, lab reports, admin analytics
+- **Phase 2 (done):** departments, doctor schedules, slot booking, reception desk, prescriptions, billing, lab reports, admin analytics
 - **Phase 3:** search/filters/pagination, rate limiting, audit log, reminder emails (Celery + Redis)
 - **Phase 4:** pytest, OpenAPI docs, CI, live demo

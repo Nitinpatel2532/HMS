@@ -12,10 +12,15 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ContactPage from './pages/ContactPage';
+import AnalyticsPage from './pages/dashboard/AnalyticsPage';
 import AppointmentsPage from './pages/dashboard/AppointmentsPage';
+import BillingPage from './pages/dashboard/BillingPage';
 import BookAppointmentPage from './pages/dashboard/BookAppointmentPage';
 import DepartmentsPage from './pages/dashboard/DepartmentsPage';
 import DoctorsPage from './pages/dashboard/DoctorsPage';
+import InvoicePage from './pages/dashboard/InvoicePage';
+import MyBillsPage from './pages/dashboard/MyBillsPage';
+import MyReportsPage from './pages/dashboard/MyReportsPage';
 import MySchedulePage from './pages/dashboard/MySchedulePage';
 import PatientDashboard from './pages/dashboard/PatientDashboard';
 import PatientsPage from './pages/dashboard/PatientsPage';
@@ -68,12 +73,15 @@ export default function App() {
           <Route element={<ProtectedRoute roles={[PATIENT]} />}>
             <Route path="patient" element={<PatientDashboard />} />
             <Route path="patient/book" element={<BookAppointmentPage />} />
+            <Route path="patient/reports" element={<MyReportsPage />} />
+            <Route path="patient/bills" element={<MyBillsPage />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={[ADMIN]} />}>
             <Route path="admin" element={<StaffOverviewPage />} />
             <Route path="doctors" element={<DoctorsPage />} />
             <Route path="departments" element={<DepartmentsPage />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
           </Route>
           <Route element={<ProtectedRoute roles={[RECEPTIONIST]} />}>
             <Route path="reception" element={<StaffOverviewPage />} />
@@ -86,6 +94,9 @@ export default function App() {
           <Route element={<ProtectedRoute roles={[ADMIN, RECEPTIONIST]} />}>
             <Route path="patients" element={<PatientsPage />} />
             <Route path="book" element={<BookAppointmentPage />} />
+            <Route path="billing" element={<BillingPage />} />
+            <Route path="billing/new" element={<InvoicePage />} />
+            <Route path="billing/:id" element={<InvoicePage />} />
           </Route>
           <Route element={<ProtectedRoute roles={[ADMIN, DOCTOR, PATIENT]} />}>
             <Route path="visits/:id" element={<VisitPage />} />

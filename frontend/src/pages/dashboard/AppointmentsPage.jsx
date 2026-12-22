@@ -12,7 +12,7 @@ import { todayISO } from '../../utils/format';
 import useApi from '../../utils/useApi';
 import useAppointmentActions from '../../utils/useAppointmentActions';
 import usePageTitle from '../../utils/usePageTitle';
-import { visitLinkFor } from '../../utils/visits';
+import { visitLinksFor } from '../../utils/visits';
 
 const WHEN = [
   { value: 'upcoming', label: 'Upcoming' },
@@ -142,7 +142,7 @@ export default function AppointmentsPage() {
             showDoctor={!isDoctor}
             onStatusChange={changeStatus}
             busyId={busyId}
-            linkFor={(a) => visitLinkFor(user, a)}
+            linkFor={(a) => visitLinksFor(user, a)}
           />
         ) : (
           <EmptyState icon={FaCalendarTimes} title="No appointments match these filters" />

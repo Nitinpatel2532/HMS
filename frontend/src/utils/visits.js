@@ -1,8 +1,29 @@
-import toast from 'react-hot-toast';
 import { consultationsApi } from '../api/endpoints';
 import { ROLES } from '../auth/roles';
-import { getErrorMessage } from './errors';
+import { downloadFile } from './download';
 import { todayISO } from './format';
+
+/**
+ * The link buttons for an appointment row: the visit page and, for reception/admin, the bill.
+ */
+export function visitLinksFor(user, appointment) {
+  return [visitLinkFor(user, appointment), billLinkFor(user, appointment)].filter(Boolean);
+}
+
+/** Reception and admin bill confirmed or completed visits. */
+export function billLinkFor(user, appointment) {
+  if (user.role !== ROLES.ADMIN && user.role !== ROLES.RECEPTIONIST) return null;
+  if (appointment.invoice) {
+    const paid = appointment.invoice.status === 'PAID';
+    return {
+      to: `/dashboard/billing/${appointment.invoice.id}`,
+      label: paid ? 'Paid bill' : 'Bill (unpaid)',
+      variant: paid ? 'outline-success' : 'outline-warning',
+    };
+  }
+  if (appointment.status !== 'CONFIRMED' && appointment.status !== 'COMPLETED') return null;
+  return { to: `/dashboard/billing/new?appointment=${appointment.id}`, label: 'Create bill', variant: 'outline-dark' };
+}
 
 /**
  * The visit-page button to show for an appointment row, or null.
@@ -25,27 +46,10 @@ export function visitLinkFor(user, appointment) {
   return null;
 }
 
-export async function downloadPrescription(appointment) {
-  try {
-    const { data } = await consultationsApi.prescriptionPdf(appointment.id);
-    const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `prescription-${appointment.date}-${appointment.id}.pdf`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch (err) {
-    // Blob error bodies need decoding before we can show the server's message.
-    let message = getErrorMessage(err, 'Could not download the prescription.');
-    if (err?.response?.data instanceof Blob) {
-      try {
-        message = JSON.parse(await err.response.data.text()).detail || message;
-      } catch {
-        // keep the generic message
-      }
-    }
-    toast.error(message);
-  }
+export function downloadPrescription(appointment) {
+  return downloadFile(
+    () => consultationsApi.prescriptionPdf(appointment.id),
+    `prescription-${appointment.date}-${appointment.id}.pdf`,
+    'Could not download the prescription.',
+  );
 }

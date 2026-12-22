@@ -17,10 +17,14 @@ class AppointmentSerializer(serializers.ModelSerializer):
     patient_blood_group = serializers.CharField(source="patient.blood_group", read_only=True)
     doctor_name = serializers.CharField(source="doctor.user.full_name", read_only=True)
     department_name = serializers.CharField(source="department.name", read_only=True)
+    consultation_fee = serializers.DecimalField(
+        source="doctor.consultation_fee", max_digits=8, decimal_places=2, read_only=True
+    )
     start_time = serializers.TimeField(format="%H:%M", read_only=True)
     end_time = serializers.TimeField(format="%H:%M", read_only=True)
     allowed_statuses = serializers.SerializerMethodField()
     has_consultation = serializers.SerializerMethodField()
+    invoice = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -37,6 +41,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "doctor_name",
             "department",
             "department_name",
+            "consultation_fee",
             "date",
             "start_time",
             "end_time",
@@ -44,6 +49,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "reason",
             "allowed_statuses",
             "has_consultation",
+            "invoice",
             "created_at",
         ]
         read_only_fields = fields
@@ -56,6 +62,11 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
     def get_has_consultation(self, obj):
         return hasattr(obj, "consultation")
+
+    def get_invoice(self, obj):
+        """The visit's current bill (not cancelled), or None."""
+        live = [i for i in obj.invoices.all() if i.status != "CANCELLED"]
+        return {"id": live[0].pk, "status": live[0].status} if live else None
 
 
 class BookAppointmentSerializer(serializers.Serializer):

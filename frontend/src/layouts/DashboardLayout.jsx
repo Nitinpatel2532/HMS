@@ -5,7 +5,10 @@ import {
   FaBars,
   FaCalendarCheck,
   FaCalendarPlus,
+  FaChartBar,
   FaClock,
+  FaFileInvoice,
+  FaFileMedical,
   FaExternalLinkAlt,
   FaHome,
   FaSignOutAlt,
@@ -25,10 +28,14 @@ const NAV_BY_ROLE = {
   [ROLES.PATIENT]: [
     { to: '/dashboard/patient', label: 'Overview', icon: FaTachometerAlt },
     { to: '/dashboard/patient/book', label: 'Book appointment', icon: FaCalendarPlus },
+    { to: '/dashboard/patient/reports', label: 'My reports', icon: FaFileMedical },
+    { to: '/dashboard/patient/bills', label: 'My bills', icon: FaFileInvoice },
   ],
   [ROLES.ADMIN]: [
     { to: '/dashboard/admin', label: 'Overview', icon: FaTachometerAlt },
+    { to: '/dashboard/analytics', label: 'Analytics', icon: FaChartBar },
     { to: '/dashboard/appointments', label: 'Appointments', icon: FaCalendarCheck },
+    { to: '/dashboard/billing', label: 'Billing', icon: FaFileInvoice },
     { to: '/dashboard/doctors', label: 'Doctors', icon: FaUserMd },
     { to: '/dashboard/departments', label: 'Departments', icon: FaSitemap },
     { to: '/dashboard/patients', label: 'Patients', icon: FaUsers },
@@ -38,6 +45,7 @@ const NAV_BY_ROLE = {
     { to: '/dashboard/book', label: 'Book appointment', icon: FaCalendarPlus },
     { to: '/dashboard/patients', label: 'Patients', icon: FaUsers },
     { to: '/dashboard/appointments', label: 'Appointments', icon: FaCalendarCheck },
+    { to: '/dashboard/billing', label: 'Billing', icon: FaFileInvoice },
   ],
   [ROLES.DOCTOR]: [
     { to: '/dashboard/doctor', label: 'Overview', icon: FaTachometerAlt },

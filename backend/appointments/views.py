@@ -37,7 +37,7 @@ class AppointmentViewSet(
         user = self.request.user
         queryset = Appointment.objects.select_related(
             "patient", "doctor__user", "department", "consultation"
-        )
+        ).prefetch_related("invoices")
         if user.role == User.Role.PATIENT:
             queryset = queryset.filter(patient=user)
         elif user.role == User.Role.DOCTOR:

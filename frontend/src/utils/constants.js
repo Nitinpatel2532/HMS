@@ -28,3 +28,15 @@ export const INSTRUCTION_SUGGESTIONS = [
   'With milk',
   'Apply locally',
 ];
+
+export const INVOICE_STATUS = {
+  UNPAID: { label: 'Unpaid', bg: 'warning', text: 'dark' },
+  PAID: { label: 'Paid', bg: 'success' },
+  CANCELLED: { label: 'Cancelled', bg: 'secondary' },
+};
+
+export const PAYMENT_METHODS = [
+  { value: 'CASH', label: 'Cash' },
+  { value: 'UPI', label: 'UPI' },
+  { value: 'CARD', label: 'Card' },
+];

@@ -10,7 +10,7 @@ import { todayISO } from '../../utils/format';
 import useApi from '../../utils/useApi';
 import useAppointmentActions from '../../utils/useAppointmentActions';
 import usePageTitle from '../../utils/usePageTitle';
-import { visitLinkFor } from '../../utils/visits';
+import { visitLinksFor } from '../../utils/visits';
 
 const ACTIVE = ['BOOKED', 'CONFIRMED'];
 
@@ -73,7 +73,7 @@ export default function PatientDashboard() {
           {history.length > 0 && (
             <Card className="panel">
               <Card.Header>History</Card.Header>
-              <AppointmentsTable appointments={history} linkFor={(a) => visitLinkFor(user, a)} />
+              <AppointmentsTable appointments={history} linkFor={(a) => visitLinksFor(user, a)} />
             </Card>
           )}
         </>

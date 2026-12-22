@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, Col, Form, Row, Spinner } from 'react-bootstrap';
 import toast from 'react-hot-toast';
-import { FaCalendarTimes, FaUserMd, FaUserPlus } from 'react-icons/fa';
+import { FaCalendarTimes, FaUserMd } from 'react-icons/fa';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { appointmentsApi, departmentsApi, doctorsApi, patientsApi } from '../../api/endpoints';
 import { ROLES } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import { EmptyState, ErrorState, PageHeader } from '../../components/dashboard/common';
 import PatientFormModal from '../../components/dashboard/PatientFormModal';
+import PatientPicker from '../../components/dashboard/PatientPicker';
 import PageLoader from '../../components/PageLoader';
 import { getErrorMessage } from '../../utils/errors';
 import { addDaysISO, formatDay, formatMoney, formatTime } from '../../utils/format';
@@ -21,75 +22,6 @@ const DAYS_SHOWN = 21;
 const backendWeekday = (iso) => (new Date(`${iso}T00:00:00`).getDay() + 6) % 7;
 
 const workingDays = (doctor) => summarizeDays(doctor.availability) || 'No schedule yet';
-
-const PATIENTS_SHOWN = 6;
-
-const patientFacts = (p) =>
-  [p.phone, p.age != null && `${p.age} yrs`, p.gender && { M: 'Male', F: 'Female', O: 'Other' }[p.gender]]
-    .filter(Boolean)
-    .join(' · ');
-
-/** Reception / admin: search for the patient, or add a walk-in. */
-function PatientPicker({ patients, selected, onSelect, onAdd }) {
-  const [search, setSearch] = useState('');
-
-  const matches = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const list = term
-      ? patients.filter((p) => [p.full_name, p.email, p.phone].some((v) => v?.toLowerCase().includes(term)))
-      : patients;
-    return list.slice(0, PATIENTS_SHOWN);
-  }, [patients, search]);
-
-  if (selected) {
-    return (
-      <div className="choice-card selected d-flex justify-content-between align-items-center gap-2">
-        <div>
-          <div className="fw-bold">{selected.full_name || selected.email}</div>
-          <div className="small text-muted">{patientFacts(selected) || selected.email}</div>
-        </div>
-        <Button size="sm" variant="outline-secondary" onClick={() => onSelect(null)}>
-          Change
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="d-flex gap-2 mb-3">
-        <Form.Control
-          type="search"
-          placeholder="Search by name, mobile or email"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search patients"
-          autoFocus
-        />
-        <Button variant="outline-primary" className="text-nowrap" onClick={onAdd}>
-          <FaUserPlus className="me-2" />
-          New patient
-        </Button>
-      </div>
-      {matches.length ? (
-        <Row className="g-2">
-          {matches.map((p) => (
-            <Col md={6} key={p.id}>
-              <button type="button" className="choice-card compact" onClick={() => onSelect(p)}>
-                <div className="fw-semibold">{p.full_name || p.email}</div>
-                <div className="small text-muted">{patientFacts(p) || p.email}</div>
-              </button>
-            </Col>
-          ))}
-        </Row>
-      ) : (
-        <p className="text-muted mb-0">
-          No patient found. Use <strong>New patient</strong> to add them.
-        </p>
-      )}
-    </>
-  );
-}
 
 function Step({ number, title, children, muted }) {
   return (
