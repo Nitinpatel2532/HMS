@@ -45,3 +45,9 @@ class DepartmentApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         response = self.client.delete(reverse("department-detail", args=[self.inactive.pk]))
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+
+class DepartmentOrderingTests(APITestCase):
+    def test_list_is_sorted_by_name(self):
+        names = [d["name"] for d in self.client.get("/api/departments/").json()]
+        self.assertEqual(names, sorted(names))
