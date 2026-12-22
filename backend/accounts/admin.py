@@ -12,7 +12,7 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ["email", "first_name", "last_name", "phone"]
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Personal info", {"fields": ("first_name", "last_name", "phone", "blood_group", "address")}),
+        ("Personal info", {"fields": ("first_name", "last_name", "phone", "gender", "date_of_birth", "blood_group", "address")}),
         ("Role", {"fields": ("role", "is_email_verified")}),
         (
             "Permissions",

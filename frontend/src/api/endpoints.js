@@ -30,11 +30,21 @@ export const doctorsApi = {
 
 export const appointmentsApi = {
   list: (params) => api.get('/appointments/', { params }),
+  get: (id) => api.get(`/appointments/${id}/`),
   create: (data) => api.post('/appointments/', data),
   setStatus: (id, status) => api.post(`/appointments/${id}/status/`, { status }),
 };
 
+export const consultationsApi = {
+  get: (appointmentId) => api.get(`/appointments/${appointmentId}/consultation/`),
+  save: (appointmentId, data) => api.put(`/appointments/${appointmentId}/consultation/`, data),
+  history: (appointmentId) => api.get(`/appointments/${appointmentId}/history/`),
+  prescriptionPdf: (appointmentId) =>
+    api.get(`/appointments/${appointmentId}/prescription/`, { responseType: 'blob' }),
+};
+
 export const patientsApi = {
   list: () => api.get('/patients/'),
+  create: (data) => api.post('/patients/', data),
   remove: (id) => api.delete(`/patients/${id}/`),
 };

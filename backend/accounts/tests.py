@@ -253,3 +253,42 @@ class PatientAdminApiTests(APITestCase):
         response = self.client.delete(reverse("patient-detail", args=[self.patient.pk]))
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(User.objects.filter(pk=self.patient.pk).exists())
+
+    def walk_in(self, **overrides):
+        data = {
+            "first_name": "Sunita",
+            "last_name": "Verma",
+            "email": "Sunita@Example.com",
+            "phone": "9876500000",
+            "gender": "F",
+            "date_of_birth": "1980-05-20",
+        }
+        data.update(overrides)
+        return self.client.post(reverse("patient-list"), data, format="json")
+
+    def test_receptionist_adds_walk_in_patient(self):
+        self.auth(self.receptionist)
+        response = self.walk_in(role="ADMIN")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        user = User.objects.get(email="sunita@example.com")
+        self.assertEqual(user.role, User.Role.PATIENT)  # role in the request is ignored
+        self.assertFalse(user.has_usable_password())  # set later with "Forgot password"
+        self.assertEqual(response.data["gender"], "F")
+        self.assertIsInstance(response.data["age"], int)
+
+    def test_walk_in_email_must_be_unique(self):
+        self.auth(self.receptionist)
+        response = self.walk_in(email="P@example.com")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("email", response.data)
+
+    def test_patient_cannot_add_patients(self):
+        self.auth(self.patient)
+        self.assertEqual(self.walk_in().status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_date_of_birth_cannot_be_in_future(self):
+        self.auth(self.receptionist)
+        future = (timezone.localdate() + timedelta(days=2)).isoformat()
+        response = self.walk_in(date_of_birth=future)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("date_of_birth", response.data)

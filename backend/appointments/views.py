@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.models import User
-from accounts.permissions import IsPatient
+from accounts.permissions import HasRole
 
 from .models import Appointment
 from .rules import allowed_statuses
@@ -23,19 +23,21 @@ class AppointmentViewSet(
     reception see all.
 
     Filters: ?status=BOOKED  ?date=2026-12-25  ?scope=today|upcoming|past
-             ?doctor=<id>  ?department=<id>
+             ?doctor=<id>  ?department=<id>  ?patient=<id> (staff)
     """
 
     serializer_class = AppointmentSerializer
 
     def get_permissions(self):
         if self.action == "create":
-            return [IsPatient()]
+            return [HasRole.for_roles(User.Role.PATIENT, User.Role.RECEPTIONIST, User.Role.ADMIN)()]
         return [IsAuthenticated()]
 
     def get_queryset(self):
         user = self.request.user
-        queryset = Appointment.objects.select_related("patient", "doctor__user", "department")
+        queryset = Appointment.objects.select_related(
+            "patient", "doctor__user", "department", "consultation"
+        )
         if user.role == User.Role.PATIENT:
             queryset = queryset.filter(patient=user)
         elif user.role == User.Role.DOCTOR:
@@ -50,6 +52,8 @@ class AppointmentViewSet(
             queryset = queryset.filter(doctor_id=params["doctor"])
         if params.get("department"):
             queryset = queryset.filter(department_id=params["department"])
+        if params.get("patient") and user.role != User.Role.PATIENT:
+            queryset = queryset.filter(patient_id=params["patient"])
 
         today = timezone.localdate()
         scope = params.get("scope")

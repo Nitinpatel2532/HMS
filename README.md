@@ -17,6 +17,12 @@ Role-based hospital management app: Django REST Framework backend, React (Vite +
   active appointment (database constraint), so double booking is impossible
 - **Status flow**: booked → confirmed → completed, or cancelled, with rules per role
   (patients cancel their own future visits, reception confirms, doctors complete)
+- **Reception desk**: register walk-in patients (no password needed) and book for any patient;
+  desk bookings are confirmed straight away
+- **Consultations**: the doctor records vitals, symptoms, diagnosis, medicines, advice and a
+  follow-up date, with the patient's earlier visits alongside. Patients see the notes once the
+  visit is completed; reception never sees medical notes
+- **Prescription PDF** for every completed visit, downloadable by the patient, doctor and admin
 
 ## Run with Docker (one command)
 
@@ -98,8 +104,12 @@ Default password: `Demo@12345`.
 | GET/PUT | `/api/doctors/<id>/schedule/` | Admin, or the doctor themself |
 | GET | `/api/doctors/<id>/slots/?date=YYYY-MM-DD` | Anyone |
 | GET | `/api/appointments/?scope=today\|upcoming\|past&status=&doctor=` | Signed in (patients: own, doctors: theirs) |
-| POST | `/api/appointments/` | Patient (`doctor`, `date`, `start_time`, `reason`) |
+| POST | `/api/appointments/` | Patient; reception/admin also send `patient` (`doctor`, `date`, `start_time`, `reason`) |
 | POST | `/api/appointments/<id>/status/` | Depends on role and current status |
+| GET/PUT | `/api/appointments/<id>/consultation/` | Read: admin, the visit's doctor, the patient once completed. Write: the visit's doctor (`"complete": true` also completes the visit) |
+| GET | `/api/appointments/<id>/history/` | The visit's doctor or admin: the patient's earlier visits |
+| GET | `/api/appointments/<id>/prescription/` | PDF, same readers as the consultation |
+| POST | `/api/patients/` | Admin, Receptionist (walk-in patient) |
 
 ## Tests
 
@@ -116,6 +126,6 @@ python manage.py test
 
 ## Roadmap
 
-- **Phase 2 (in progress):** ~~departments, doctor schedules and slot booking~~ done; next: receptionist panel, prescriptions, patient portal, billing, admin analytics
+- **Phase 2 (in progress):** ~~departments, doctor schedules, slot booking, reception desk, prescriptions~~ done; next: billing, lab reports, admin analytics
 - **Phase 3:** search/filters/pagination, rate limiting, audit log, reminder emails (Celery + Redis)
 - **Phase 4:** pytest, OpenAPI docs, CI, live demo

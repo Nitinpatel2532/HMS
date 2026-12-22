@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from accounts.models import User
 from doctors.models import DoctorProfile
 from doctors.slots import available_slots, booking_window, slot_end
 
@@ -11,11 +12,15 @@ class AppointmentSerializer(serializers.ModelSerializer):
     patient_name = serializers.CharField(source="patient.full_name", read_only=True)
     patient_email = serializers.EmailField(source="patient.email", read_only=True)
     patient_phone = serializers.CharField(source="patient.phone", read_only=True)
+    patient_age = serializers.IntegerField(source="patient.age", read_only=True)
+    patient_gender = serializers.CharField(source="patient.get_gender_display", read_only=True)
+    patient_blood_group = serializers.CharField(source="patient.blood_group", read_only=True)
     doctor_name = serializers.CharField(source="doctor.user.full_name", read_only=True)
     department_name = serializers.CharField(source="department.name", read_only=True)
     start_time = serializers.TimeField(format="%H:%M", read_only=True)
     end_time = serializers.TimeField(format="%H:%M", read_only=True)
     allowed_statuses = serializers.SerializerMethodField()
+    has_consultation = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -25,6 +30,9 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "patient_name",
             "patient_email",
             "patient_phone",
+            "patient_age",
+            "patient_gender",
+            "patient_blood_group",
             "doctor",
             "doctor_name",
             "department",
@@ -35,6 +43,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "status",
             "reason",
             "allowed_statuses",
+            "has_consultation",
             "created_at",
         ]
         read_only_fields = fields
@@ -45,8 +54,17 @@ class AppointmentSerializer(serializers.ModelSerializer):
             return []
         return allowed_statuses(obj, request.user)
 
+    def get_has_consultation(self, obj):
+        return hasattr(obj, "consultation")
+
 
 class BookAppointmentSerializer(serializers.Serializer):
+    """Patients book for themselves. Reception and admin book for a patient (`patient`);
+    those bookings start confirmed, because the patient is at the desk or on the phone."""
+
+    patient = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role=User.Role.PATIENT, is_active=True), required=False
+    )
     doctor = serializers.PrimaryKeyRelatedField(
         queryset=DoctorProfile.objects.select_related("user", "department")
     )
@@ -55,6 +73,12 @@ class BookAppointmentSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
 
     def validate(self, attrs):
+        user = self.context["request"].user
+        if user.role == User.Role.PATIENT:
+            attrs["patient"] = user
+        elif not attrs.get("patient"):
+            raise serializers.ValidationError({"patient": "Choose the patient for this appointment."})
+
         doctor = attrs["doctor"]
         if not (doctor.is_active and doctor.user.is_active and doctor.department.is_active):
             raise serializers.ValidationError({"doctor": "This doctor is not taking appointments."})
@@ -75,8 +99,10 @@ class BookAppointmentSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         doctor = validated_data["doctor"]
+        booked_by_staff = self.context["request"].user.role != User.Role.PATIENT
         return Appointment.objects.create(
-            patient=self.context["request"].user,
+            patient=validated_data["patient"],
+            status=Appointment.Status.CONFIRMED if booked_by_staff else Appointment.Status.BOOKED,
             doctor=doctor,
             department=doctor.department,
             date=validated_data["date"],

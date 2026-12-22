@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
-import { Card, Col, Row } from 'react-bootstrap';
-import { FaCalendarAlt, FaCalendarDay, FaHourglassHalf, FaUserMd, FaUsers } from 'react-icons/fa';
+import { Button, Card, Col, Row } from 'react-bootstrap';
+import { FaCalendarAlt, FaCalendarDay, FaCalendarPlus, FaHourglassHalf, FaUserMd, FaUsers } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { appointmentsApi, doctorsApi, patientsApi } from '../../api/endpoints';
 import { ROLE_LABELS, ROLES } from '../../auth/roles';
@@ -12,6 +12,7 @@ import { todayISO } from '../../utils/format';
 import useApi from '../../utils/useApi';
 import useAppointmentActions from '../../utils/useAppointmentActions';
 import usePageTitle from '../../utils/usePageTitle';
+import { visitLinkFor } from '../../utils/visits';
 
 const empty = Promise.resolve({ data: null });
 
@@ -51,6 +52,14 @@ export default function StaffOverviewPage() {
       <PageHeader
         title={`Good to see you, ${isDoctor ? 'Dr. ' : ''}${user.first_name || ROLE_LABELS[user.role]}`}
         subtitle={isDoctor ? 'Your patients for today.' : "Today's activity at Hopewell Hospital."}
+        actions={
+          !isDoctor && (
+            <Button as={Link} to="/dashboard/book">
+              <FaCalendarPlus className="me-2" />
+              Book appointment
+            </Button>
+          )
+        }
       />
 
       {loading ? (
@@ -94,6 +103,7 @@ export default function StaffOverviewPage() {
                 showDoctor={!isDoctor}
                 onStatusChange={changeStatus}
                 busyId={busyId}
+                linkFor={(a) => visitLinkFor(user, a)}
               />
             ) : (
               <EmptyState icon={FaCalendarDay} title="No appointments today" />
@@ -109,6 +119,7 @@ export default function StaffOverviewPage() {
                 showDoctor={!isDoctor}
                 onStatusChange={changeStatus}
                 busyId={busyId}
+                linkFor={(a) => visitLinkFor(user, a)}
               />
             </Card>
           )}

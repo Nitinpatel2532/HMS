@@ -705,3 +705,119 @@ h1, h2, h3, h4, h5, h6 {
     width: 100%;
   }
 }
+
+/* ---------- Phase 2: visits, prescriptions, walk-ins ---------- */
+.choice-card.compact {
+  padding: 0.6rem 0.85rem;
+}
+
+.medicine-row {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  grid-template-areas: 'idx name dose dur notes remove';
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.medicine-index { grid-area: idx; color: var(--hms-muted); font-weight: 600; text-align: center; }
+.medicine-name { grid-area: name; }
+.medicine-dosage { grid-area: dose; }
+.medicine-duration { grid-area: dur; }
+.medicine-notes { grid-area: notes; }
+.medicine-remove { grid-area: remove; }
+
+@media (max-width: 767.98px) {
+  .medicine-row {
+    grid-template-columns: 1.5rem minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'idx name name remove'
+      'idx dose dur .'
+      'idx notes notes .';
+    padding-bottom: 0.75rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px dashed var(--hms-border);
+  }
+  .medicine-index { align-self: start; padding-top: 0.45rem; }
+}
+
+.follow-up-input {
+  width: 11rem;
+}
+
+.visit-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.85rem 0;
+  background: linear-gradient(to top, var(--hms-bg, #f4f7fa) 70%, transparent);
+  z-index: 2;
+}
+
+@media (min-width: 992px) {
+  .visit-side {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 28rem;
+  overflow-y: auto;
+}
+
+.history-list li {
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--hms-border);
+}
+
+.history-list li:first-child {
+  border-top: 0;
+}
+
+.vitals-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.vital {
+  background: var(--hms-primary-soft);
+  border-radius: 10px;
+  padding: 0.5rem 0.9rem;
+  min-width: 6.5rem;
+}
+
+.vital-label {
+  font-size: 0.75rem;
+  color: var(--hms-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.vital-value {
+  font-weight: 700;
+}
+
+.vital-value small {
+  font-weight: 500;
+  color: var(--hms-muted);
+}
+
+.notes-heading {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--hms-muted);
+  margin-bottom: 0.35rem;
+}
+
+.pre-line {
+  white-space: pre-line;
+}
