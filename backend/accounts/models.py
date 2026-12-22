@@ -33,6 +33,17 @@ class UserManager(BaseUserManager):
         return self._create_user(email, password, **extra_fields)
 
 
+class BloodGroup(models.TextChoices):
+    A_POS = "A+", "A+"
+    A_NEG = "A-", "A-"
+    B_POS = "B+", "B+"
+    B_NEG = "B-", "B-"
+    AB_POS = "AB+", "AB+"
+    AB_NEG = "AB-", "AB-"
+    O_POS = "O+", "O+"
+    O_NEG = "O-", "O-"
+
+
 class User(AbstractUser):
     class Role(models.TextChoices):
         ADMIN = "ADMIN", "Admin"
@@ -45,6 +56,8 @@ class User(AbstractUser):
     phone = models.CharField(max_length=15, blank=True)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.PATIENT)
     is_email_verified = models.BooleanField(default=False)
+    blood_group = models.CharField(max_length=3, choices=BloodGroup.choices, blank=True)
+    address = models.CharField(max_length=255, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["first_name", "last_name"]

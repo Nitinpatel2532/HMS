@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 import { Card, Col, Row } from 'react-bootstrap';
-import { FaCalendarAlt, FaCalendarCheck, FaCalendarDay, FaUsers } from 'react-icons/fa';
+import { FaCalendarAlt, FaCalendarDay, FaHourglassHalf, FaUserMd, FaUsers } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
-import { appointmentsApi, patientsApi } from '../../api/endpoints';
+import { appointmentsApi, doctorsApi, patientsApi } from '../../api/endpoints';
 import { ROLE_LABELS, ROLES } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import AppointmentsTable from '../../components/dashboard/AppointmentsTable';
@@ -10,34 +10,47 @@ import { EmptyState, ErrorState, PageHeader, StatCard } from '../../components/d
 import PageLoader from '../../components/PageLoader';
 import { todayISO } from '../../utils/format';
 import useApi from '../../utils/useApi';
+import useAppointmentActions from '../../utils/useAppointmentActions';
 import usePageTitle from '../../utils/usePageTitle';
 
-// Overview for admin, receptionist and doctor.
+const empty = Promise.resolve({ data: null });
+
+// Overview for admin, receptionist and doctor. The API already limits doctors to their own visits.
 export default function StaffOverviewPage() {
   const { user } = useAuth();
   usePageTitle(`${ROLE_LABELS[user.role]} dashboard`);
-  const canSeePatients = user.role === ROLES.ADMIN || user.role === ROLES.RECEPTIONIST;
+  const isDoctor = user.role === ROLES.DOCTOR;
+  const isAdmin = user.role === ROLES.ADMIN;
 
   const request = useCallback(async () => {
-    const [appointments, patients] = await Promise.all([
-      appointmentsApi.list(),
-      canSeePatients ? patientsApi.list() : Promise.resolve({ data: null }),
+    const [upcoming, patients, doctors] = await Promise.all([
+      appointmentsApi.list({ scope: 'upcoming' }),
+      isDoctor ? empty : patientsApi.list(),
+      isAdmin ? doctorsApi.list() : empty,
     ]);
-    return { data: { appointments: appointments.data, patients: patients.data } };
-  }, [canSeePatients]);
+    return { data: { appointments: upcoming.data, patients: patients.data, doctors: doctors.data } };
+  }, [isDoctor, isAdmin]);
 
-  const { data, loading, error, reload } = useApi(request);
+  const { data, setData, loading, error, reload } = useApi(request);
+
+  // Lets the status buttons update the appointment list inside `data`.
+  const setAppointments = useCallback(
+    (update) => setData((d) => ({ ...d, appointments: update(d.appointments) })),
+    [setData],
+  );
+  const { changeStatus, busyId } = useAppointmentActions(setAppointments);
 
   const today = todayISO();
   const appointments = data?.appointments || [];
-  const todays = appointments.filter((a) => a.date === today);
-  const upcoming = appointments.filter((a) => a.date > today);
+  const todays = appointments.filter((a) => a.date === today && a.status !== 'CANCELLED');
+  const pending = appointments.filter((a) => a.status === 'BOOKED');
+  const upcoming = appointments.filter((a) => a.date > today && a.status !== 'CANCELLED');
 
   return (
     <>
       <PageHeader
-        title={`Good to see you, ${user.first_name || ROLE_LABELS[user.role]}`}
-        subtitle="Today's activity at Hopewell Hospital."
+        title={`Good to see you, ${isDoctor ? 'Dr. ' : ''}${user.first_name || ROLE_LABELS[user.role]}`}
+        subtitle={isDoctor ? 'Your patients for today.' : "Today's activity at Hopewell Hospital."}
       />
 
       {loading ? (
@@ -47,23 +60,27 @@ export default function StaffOverviewPage() {
       ) : (
         <>
           <Row className="g-3 mb-4">
-            {canSeePatients && (
-              <Col sm={6} xl={3}>
-                <StatCard label="Registered patients" value={data.patients.length} icon={FaUsers} />
-              </Col>
-            )}
             <Col sm={6} xl={3}>
               <StatCard label="Today's appointments" value={todays.length} icon={FaCalendarDay} tone="success" />
             </Col>
             <Col sm={6} xl={3}>
-              <StatCard label="Upcoming" value={upcoming.length} icon={FaCalendarAlt} tone="info" />
+              <StatCard label="Waiting for confirmation" value={pending.length} icon={FaHourglassHalf} tone="info" />
             </Col>
             <Col sm={6} xl={3}>
-              <StatCard label="All appointments" value={appointments.length} icon={FaCalendarCheck} tone="secondary" />
+              <StatCard label="Upcoming (after today)" value={upcoming.length} icon={FaCalendarAlt} tone="secondary" />
             </Col>
+            {!isDoctor && (
+              <Col sm={6} xl={3}>
+                {isAdmin ? (
+                  <StatCard label="Active doctors" value={data.doctors.length} icon={FaUserMd} />
+                ) : (
+                  <StatCard label="Registered patients" value={data.patients.length} icon={FaUsers} />
+                )}
+              </Col>
+            )}
           </Row>
 
-          <Card className="panel">
+          <Card className="panel mb-4">
             <Card.Header className="d-flex justify-content-between align-items-center">
               <span>Today's appointments</span>
               <Link to="/dashboard/appointments" className="small">
@@ -71,17 +88,29 @@ export default function StaffOverviewPage() {
               </Link>
             </Card.Header>
             {todays.length ? (
-              <AppointmentsTable appointments={todays} showPatient />
+              <AppointmentsTable
+                appointments={todays}
+                showPatient
+                showDoctor={!isDoctor}
+                onStatusChange={changeStatus}
+                busyId={busyId}
+              />
             ) : (
               <EmptyState icon={FaCalendarDay} title="No appointments today" />
             )}
           </Card>
 
-          {user.role === ROLES.DOCTOR && (
-            <p className="text-muted small mt-3">
-              Appointments are not assigned to individual doctors yet. Doctor schedules and slot booking are
-              coming in the next phase.
-            </p>
+          {pending.length > 0 && (
+            <Card className="panel">
+              <Card.Header>Waiting for confirmation</Card.Header>
+              <AppointmentsTable
+                appointments={pending}
+                showPatient
+                showDoctor={!isDoctor}
+                onStatusChange={changeStatus}
+                busyId={busyId}
+              />
+            </Card>
           )}
         </>
       )}

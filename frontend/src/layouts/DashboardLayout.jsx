@@ -5,11 +5,14 @@ import {
   FaBars,
   FaCalendarCheck,
   FaCalendarPlus,
+  FaClock,
   FaExternalLinkAlt,
   FaHome,
   FaSignOutAlt,
+  FaSitemap,
   FaTachometerAlt,
   FaUserCircle,
+  FaUserMd,
   FaUsers,
 } from 'react-icons/fa';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
@@ -25,8 +28,10 @@ const NAV_BY_ROLE = {
   ],
   [ROLES.ADMIN]: [
     { to: '/dashboard/admin', label: 'Overview', icon: FaTachometerAlt },
-    { to: '/dashboard/patients', label: 'Patients', icon: FaUsers },
     { to: '/dashboard/appointments', label: 'Appointments', icon: FaCalendarCheck },
+    { to: '/dashboard/doctors', label: 'Doctors', icon: FaUserMd },
+    { to: '/dashboard/departments', label: 'Departments', icon: FaSitemap },
+    { to: '/dashboard/patients', label: 'Patients', icon: FaUsers },
   ],
   [ROLES.RECEPTIONIST]: [
     { to: '/dashboard/reception', label: 'Overview', icon: FaTachometerAlt },
@@ -35,7 +40,8 @@ const NAV_BY_ROLE = {
   ],
   [ROLES.DOCTOR]: [
     { to: '/dashboard/doctor', label: 'Overview', icon: FaTachometerAlt },
-    { to: '/dashboard/appointments', label: 'Appointments', icon: FaCalendarCheck },
+    { to: '/dashboard/appointments', label: 'My appointments', icon: FaCalendarCheck },
+    { to: '/dashboard/schedule', label: 'My schedule', icon: FaClock },
   ],
 };
 

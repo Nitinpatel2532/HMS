@@ -14,6 +14,9 @@ import RegisterPage from './pages/auth/RegisterPage';
 import ContactPage from './pages/ContactPage';
 import AppointmentsPage from './pages/dashboard/AppointmentsPage';
 import BookAppointmentPage from './pages/dashboard/BookAppointmentPage';
+import DepartmentsPage from './pages/dashboard/DepartmentsPage';
+import DoctorsPage from './pages/dashboard/DoctorsPage';
+import MySchedulePage from './pages/dashboard/MySchedulePage';
 import PatientDashboard from './pages/dashboard/PatientDashboard';
 import PatientsPage from './pages/dashboard/PatientsPage';
 import ProfilePage from './pages/dashboard/ProfilePage';
@@ -68,12 +71,15 @@ export default function App() {
 
           <Route element={<ProtectedRoute roles={[ADMIN]} />}>
             <Route path="admin" element={<StaffOverviewPage />} />
+            <Route path="doctors" element={<DoctorsPage />} />
+            <Route path="departments" element={<DepartmentsPage />} />
           </Route>
           <Route element={<ProtectedRoute roles={[RECEPTIONIST]} />}>
             <Route path="reception" element={<StaffOverviewPage />} />
           </Route>
           <Route element={<ProtectedRoute roles={[DOCTOR]} />}>
             <Route path="doctor" element={<StaffOverviewPage />} />
+            <Route path="schedule" element={<MySchedulePage />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={[ADMIN, RECEPTIONIST]} />}>

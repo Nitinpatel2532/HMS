@@ -1,59 +1,51 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
-
-class Department(models.TextChoices):
-    """Fixed list for now. Phase 2 moves departments into a table managed by Admin."""
-
-    CARDIOLOGY = "Cardiology"
-    NEUROLOGY = "Neurology"
-    ORTHOPEDICS = "Orthopedics"
-    PEDIATRICS = "Pediatrics"
-    GYNECOLOGY = "Gynecology"
-    DERMATOLOGY = "Dermatology"
-    UROLOGY = "Urology"
-    ENT = "ENT"
-    RADIOLOGY = "Radiology"
-    EMERGENCY_MEDICINE = "Emergency Medicine"
-    GENERAL_SURGERY = "General Surgery"
-    NEPHROLOGY = "Nephrology"
-    GASTROENTEROLOGY = "Gastroenterology"
-    PULMONOLOGY = "Pulmonology"
-    OPHTHALMOLOGY = "Ophthalmology"
-    PSYCHIATRY = "Psychiatry"
-    PATHOLOGY = "Pathology"
-    DENTISTRY = "Dentistry"
-    PHYSIOTHERAPY = "Physiotherapy / Rehabilitation"
-    OBSTETRICS = "Obstetrics"
-    ENDOCRINOLOGY = "Endocrinology"
-
-
-class BloodGroup(models.TextChoices):
-    A_POS = "A+", "A+ (A Positive)"
-    A_NEG = "A-", "A- (A Negative)"
-    B_POS = "B+", "B+ (B Positive)"
-    B_NEG = "B-", "B- (B Negative)"
-    AB_POS = "AB+", "AB+ (AB Positive)"
-    AB_NEG = "AB-", "AB- (AB Negative)"
-    O_POS = "O+", "O+ (O Positive)"
-    O_NEG = "O-", "O- (O Negative)"
+from departments.models import Department
+from doctors.models import DoctorProfile
 
 
 class Appointment(models.Model):
+    class Status(models.TextChoices):
+        BOOKED = "BOOKED", "Booked"
+        CONFIRMED = "CONFIRMED", "Confirmed"
+        COMPLETED = "COMPLETED", "Completed"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    ACTIVE_STATUSES = (Status.BOOKED, Status.CONFIRMED)
+
     patient = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="appointments",
-        limit_choices_to={"role": "PATIENT"},
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="appointments"
     )
+    doctor = models.ForeignKey(DoctorProfile, on_delete=models.PROTECT, related_name="appointments")
+    # Stored so history stays correct if the doctor later moves department.
+    department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name="appointments")
     date = models.DateField()
-    department = models.CharField(max_length=64, choices=Department.choices)
-    blood_group = models.CharField(max_length=3, choices=BloodGroup.choices)
-    address = models.CharField(max_length=255)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.BOOKED)
+    reason = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-date", "-created_at"]
+        ordering = ["date", "start_time"]
+        constraints = [
+            # A doctor's slot can be held by only one active appointment.
+            models.UniqueConstraint(
+                fields=["doctor", "date", "start_time"],
+                condition=~Q(status="CANCELLED"),
+                name="unique_active_doctor_slot",
+            ),
+            # A patient cannot be in two places at once.
+            models.UniqueConstraint(
+                fields=["patient", "date", "start_time"],
+                condition=~Q(status="CANCELLED"),
+                name="unique_active_patient_slot",
+            ),
+        ]
+        indexes = [models.Index(fields=["date", "status"])]
 
     def __str__(self):
-        return f"{self.patient.email} - {self.department} on {self.date}"
+        return f"{self.patient.email} with {self.doctor} on {self.date} {self.start_time:%H:%M}"

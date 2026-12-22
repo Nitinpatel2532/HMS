@@ -5,6 +5,7 @@ import { authApi } from '../../api/endpoints';
 import { ROLE_LABELS } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import { PageHeader } from '../../components/dashboard/common';
+import { BLOOD_GROUPS } from '../../utils/constants';
 import { getErrorMessage, getFieldErrors } from '../../utils/errors';
 import { formatDate } from '../../utils/format';
 import usePageTitle from '../../utils/usePageTitle';
@@ -16,6 +17,8 @@ export default function ProfilePage() {
     first_name: user.first_name,
     last_name: user.last_name,
     phone: user.phone,
+    blood_group: user.blood_group || '',
+    address: user.address || '',
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -81,7 +84,7 @@ export default function ProfilePage() {
                   <Form.Control value={user.email} disabled readOnly />
                   <Form.Text>Email cannot be changed.</Form.Text>
                 </Form.Group>
-                <Form.Group className="mb-4" controlId="phone">
+                <Form.Group className="mb-3" controlId="phone">
                   <Form.Label>Mobile number</Form.Label>
                   <Form.Control
                     type="tel"
@@ -92,6 +95,27 @@ export default function ProfilePage() {
                   />
                   <Form.Control.Feedback type="invalid">{errors.phone}</Form.Control.Feedback>
                 </Form.Group>
+                <Row>
+                  <Col sm={4}>
+                    <Form.Group className="mb-3" controlId="blood_group">
+                      <Form.Label>Blood group</Form.Label>
+                      <Form.Select name="blood_group" value={form.blood_group} onChange={update} isInvalid={Boolean(errors.blood_group)}>
+                        <option value="">Not set</option>
+                        {BLOOD_GROUPS.map((b) => (
+                          <option key={b}>{b}</option>
+                        ))}
+                      </Form.Select>
+                      <Form.Control.Feedback type="invalid">{errors.blood_group}</Form.Control.Feedback>
+                    </Form.Group>
+                  </Col>
+                  <Col sm={8}>
+                    <Form.Group className="mb-4" controlId="address">
+                      <Form.Label>Address</Form.Label>
+                      <Form.Control name="address" value={form.address} maxLength={255} onChange={update} isInvalid={Boolean(errors.address)} />
+                      <Form.Control.Feedback type="invalid">{errors.address}</Form.Control.Feedback>
+                    </Form.Group>
+                  </Col>
+                </Row>
                 <div className="text-end">
                   <Button type="submit" disabled={saving}>
                     {saving ? <Spinner size="sm" animation="border" /> : 'Save changes'}
