@@ -48,3 +48,25 @@ export const patientsApi = {
   create: (data) => api.post('/patients/', data),
   remove: (id) => api.delete(`/patients/${id}/`),
 };
+
+export const invoicesApi = {
+  list: (params) => api.get('/invoices/', { params }),
+  get: (id) => api.get(`/invoices/${id}/`),
+  create: (data) => api.post('/invoices/', data),
+  update: (id, data) => api.patch(`/invoices/${id}/`, data),
+  pay: (id, paymentMethod) => api.post(`/invoices/${id}/pay/`, { payment_method: paymentMethod }),
+  cancel: (id) => api.post(`/invoices/${id}/cancel/`),
+  pdf: (id) => api.get(`/invoices/${id}/pdf/`, { responseType: 'blob' }),
+};
+
+export const labReportsApi = {
+  list: (patientId) => api.get('/lab-reports/', { params: patientId ? { patient: patientId } : {} }),
+  upload: (formData) =>
+    api.post('/lab-reports/', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 }),
+  remove: (id) => api.delete(`/lab-reports/${id}/`),
+  file: (id) => api.get(`/lab-reports/${id}/file/`, { responseType: 'blob' }),
+};
+
+export const analyticsApi = {
+  summary: (days) => api.get('/analytics/', { params: { days } }),
+};

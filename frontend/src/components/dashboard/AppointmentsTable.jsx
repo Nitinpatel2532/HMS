@@ -14,7 +14,8 @@ const ACTION_VARIANTS = {
 /**
  * Appointments with status actions. `onStatusChange(appointment, status)` is called for the
  * buttons the backend allows (appointment.allowed_statuses). Cancelling asks for confirmation.
- * `linkFor(appointment)` may return { to, label, variant } to add a link button (e.g. the visit page).
+ * `linkFor(appointment)` returns link buttons ({ to, label, variant }, a list of them, or null),
+ * e.g. the visit page and the bill.
  */
 export default function AppointmentsTable({
   appointments,
@@ -26,7 +27,8 @@ export default function AppointmentsTable({
 }) {
   const [toCancel, setToCancel] = useState(null);
   const statusesFor = (a) => (onStatusChange ? a.allowed_statuses || [] : []);
-  const hasActions = appointments.some((a) => statusesFor(a).length || linkFor?.(a));
+  const linksFor = (a) => [].concat(linkFor?.(a) || []);
+  const hasActions = appointments.some((a) => statusesFor(a).length || linksFor(a).length);
 
   const handleAction = (appointment, status) => {
     if (status === 'CANCELLED') setToCancel(appointment);
@@ -49,7 +51,7 @@ export default function AppointmentsTable({
           </thead>
           <tbody>
             {appointments.map((a) => {
-              const link = linkFor?.(a);
+              const links = linksFor(a);
               return (
                 <tr key={a.id}>
                   <td className="text-nowrap">
@@ -83,11 +85,11 @@ export default function AppointmentsTable({
                         <Spinner size="sm" animation="border" />
                       ) : (
                         <div className="d-inline-flex gap-1 flex-wrap justify-content-end">
-                          {link && (
-                            <Button as={Link} to={link.to} size="sm" variant={link.variant}>
+                          {links.map((link) => (
+                            <Button key={link.to} as={Link} to={link.to} size="sm" variant={link.variant}>
                               {link.label}
                             </Button>
-                          )}
+                          ))}
                           {statusesFor(a).map((status) => (
                             <Button
                               key={status}

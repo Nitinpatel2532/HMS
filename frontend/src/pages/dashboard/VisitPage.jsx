@@ -7,6 +7,7 @@ import { appointmentsApi, consultationsApi } from '../../api/endpoints';
 import { ROLES } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import { EmptyState, ErrorState, PageHeader } from '../../components/dashboard/common';
+import LabReportsPanel from '../../components/dashboard/LabReportsPanel';
 import StatusBadge from '../../components/dashboard/StatusBadge';
 import PageLoader from '../../components/PageLoader';
 import { DOSAGE_SUGGESTIONS, DURATION_SUGGESTIONS, INSTRUCTION_SUGGESTIONS } from '../../utils/constants';
@@ -581,6 +582,9 @@ export default function VisitPage() {
           <Col lg={4}>
             <div className="visit-side">
               <PatientCard appointment={appointment} />
+              <div className="mb-4">
+                <LabReportsPanel patientId={appointment.patient} appointmentId={appointment.id} />
+              </div>
               <HistoryCard appointmentId={appointment.id} />
             </div>
           </Col>

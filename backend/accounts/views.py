@@ -3,6 +3,7 @@ import logging
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import ProtectedError
 from django.utils import timezone
 from rest_framework import generics, status, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -214,3 +215,13 @@ class PatientViewSet(viewsets.ModelViewSet):
         if self.action == "destroy":
             return [IsAdmin()]
         return [IsAdminOrReceptionist()]
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            # Bills are financial records and must be kept.
+            return Response(
+                {"detail": "This patient has bills on record, so they cannot be deleted."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )

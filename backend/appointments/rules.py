@@ -42,6 +42,8 @@ def allowed_statuses(appointment, user):
         options = set()  # Patients can only cancel before the visit.
     if S.COMPLETED in options and appointment.date > timezone.localdate():
         options.discard(S.COMPLETED)  # A visit cannot be completed before its day.
+    if S.CANCELLED in options and any(i.status == "PAID" for i in appointment.invoices.all()):
+        options.discard(S.CANCELLED)  # Paid visits are not cancelled; refunds are handled offline.
 
     order = [S.CONFIRMED, S.COMPLETED, S.CANCELLED]
     return [s for s in order if s in options]

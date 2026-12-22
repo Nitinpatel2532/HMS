@@ -12,7 +12,7 @@ import { todayISO } from '../../utils/format';
 import useApi from '../../utils/useApi';
 import useAppointmentActions from '../../utils/useAppointmentActions';
 import usePageTitle from '../../utils/usePageTitle';
-import { visitLinkFor } from '../../utils/visits';
+import { visitLinksFor } from '../../utils/visits';
 
 const empty = Promise.resolve({ data: null });
 
@@ -103,7 +103,7 @@ export default function StaffOverviewPage() {
                 showDoctor={!isDoctor}
                 onStatusChange={changeStatus}
                 busyId={busyId}
-                linkFor={(a) => visitLinkFor(user, a)}
+                linkFor={(a) => visitLinksFor(user, a)}
               />
             ) : (
               <EmptyState icon={FaCalendarDay} title="No appointments today" />
@@ -119,7 +119,7 @@ export default function StaffOverviewPage() {
                 showDoctor={!isDoctor}
                 onStatusChange={changeStatus}
                 busyId={busyId}
-                linkFor={(a) => visitLinkFor(user, a)}
+                linkFor={(a) => visitLinksFor(user, a)}
               />
             </Card>
           )}

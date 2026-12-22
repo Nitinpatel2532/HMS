@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Badge, Button, Card, Form, Modal, Spinner, Table } from 'react-bootstrap';
 import toast from 'react-hot-toast';
-import { FaCalendarPlus, FaTrashAlt, FaUserPlus, FaUserSlash } from 'react-icons/fa';
+import { FaCalendarPlus, FaFileMedical, FaTrashAlt, FaUserPlus, FaUserSlash } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { patientsApi } from '../../api/endpoints';
 import { ROLES } from '../../auth/roles';
 import { useAuth } from '../../auth/useAuth';
 import { EmptyState, ErrorState, PageHeader } from '../../components/dashboard/common';
+import LabReportsPanel from '../../components/dashboard/LabReportsPanel';
 import PatientFormModal from '../../components/dashboard/PatientFormModal';
 import PageLoader from '../../components/PageLoader';
 import { GENDERS } from '../../utils/constants';
@@ -27,6 +28,7 @@ export default function PatientsPage() {
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [reportsFor, setReportsFor] = useState(null);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -125,6 +127,16 @@ export default function PatientsPage() {
                       >
                         <FaCalendarPlus className="me-1" /> Book
                       </Button>
+                      <Button
+                        variant="outline-secondary"
+                        size="sm"
+                        className="me-1"
+                        onClick={() => setReportsFor(p)}
+                        aria-label={`Lab reports for ${p.full_name || p.email}`}
+                        title="Lab reports"
+                      >
+                        <FaFileMedical />
+                      </Button>
                       {canDelete && (
                         <Button
                           variant="outline-danger"
@@ -154,6 +166,18 @@ export default function PatientsPage() {
           setAdding(false);
         }}
       />
+
+      <Modal show={Boolean(reportsFor)} onHide={() => setReportsFor(null)} centered size="lg">
+        <Modal.Header closeButton>
+          <Modal.Title>Lab reports · {reportsFor?.full_name || reportsFor?.email}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {reportsFor && <LabReportsPanel patientId={reportsFor.id} bare />}
+          {user.role === ROLES.RECEPTIONIST && (
+            <p className="text-muted small mt-2 mb-0">Reception can add reports; doctors and the patient can open them.</p>
+          )}
+        </Modal.Body>
+      </Modal>
 
       <Modal show={Boolean(toDelete)} onHide={() => !deleting && setToDelete(null)} centered>
         <Modal.Header closeButton>

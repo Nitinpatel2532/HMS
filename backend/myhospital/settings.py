@@ -28,6 +28,9 @@ INSTALLED_APPS = [
     "doctors",
     "appointments",
     "consultations",
+    "billing",
+    "labreports",
+    "analytics",
 ]
 
 MIDDLEWARE = [
