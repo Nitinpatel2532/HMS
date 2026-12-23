@@ -42,9 +42,9 @@ jobs:
       SECRET_KEY: ci-only-not-secret
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
@@ -59,7 +59,29 @@ jobs:
           python manage.py makemigrations --check --dry-run
 
       - name: Run tests
-        run: python manage.py test --noinput
+        run: |
+          set -o pipefail
+          python manage.py test --noinput 2>&1 | tee test-output.log
+
+      # Show each failing test and its error in the run summary, without opening the logs.
+      - name: Summarize failures
+        if: failure()
+        run: |
+          python - <<'PY'
+          import re
+          text = open("test-output.log", encoding="utf-8", errors="replace").read()
+          blocks = re.split(r"\n={20,}\n", text)
+          shown = 0
+          for block in blocks:
+              m = re.match(r"(FAIL|ERROR): (.+)", block)
+              if not m or shown >= 10:
+                  continue
+              lines = [l for l in block.splitlines() if l.strip() and not set(l.strip()) <= {"-"}]
+              tail = lines[-6:]
+              msg = "%0A".join(l.replace("%", "%25") for l in tail)
+              print(f"::error title={m.group(1)}: {m.group(2)[:150]}::{msg}")
+              shown += 1
+          PY
 
   frontend:
     name: Frontend lint and build
@@ -70,9 +92,9 @@ jobs:
         working-directory: frontend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
           cache: npm
