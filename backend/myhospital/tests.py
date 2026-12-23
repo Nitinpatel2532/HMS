@@ -3,6 +3,7 @@
 from datetime import time
 
 from django.core.cache import cache
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -157,3 +158,27 @@ class RateLimitTests(APITestCase):
         auth(self.client, reception)
         for _ in range(10):
             self.assertEqual(self.client.get(reverse("patient-list")).status_code, status.HTTP_200_OK)
+
+
+# Tests run without collectstatic, so use storage that needs no manifest.
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+)
+class ApiDocsTests(APITestCase):
+    def test_docs_pages_are_public(self):
+        for name in ("api-docs", "api-redoc"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, status.HTTP_200_OK, name)
+
+    def test_schema_lists_the_api_but_not_internal_endpoints(self):
+        response = self.client.get(reverse("schema"), HTTP_ACCEPT="application/vnd.oai.openapi+json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        paths = response.json()["paths"]
+        self.assertIn("/api/auth/login/", paths)
+        self.assertIn("/api/appointments/{id}/status/", paths)
+        self.assertNotIn("/api/internal/send-reminders/", paths)
+        schemes = response.json()["components"]["securitySchemes"]
+        self.assertEqual(schemes["jwtAuth"]["scheme"], "bearer")

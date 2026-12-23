@@ -4,6 +4,9 @@
 
 Role-based hospital management app: Django REST Framework backend, React (Vite + Bootstrap) frontend, PostgreSQL.
 
+- Live site: https://hopewell-hospital-management-system.vercel.app (try the one-click demo on the login page)
+- API docs: https://hopewell-hospital-management-system.onrender.com/api/docs/ (also `/api/redoc/`, and the OpenAPI schema at `/api/schema/`)
+
 ## Features
 
 - One custom `User` model with 4 roles: **Admin, Doctor, Receptionist, Patient**
@@ -58,6 +61,7 @@ docker compose up --build
 | Website | http://localhost:5173 |
 | API | http://localhost:8000/api/ |
 | Django admin | http://localhost:8000/admin/ |
+| API docs (Swagger UI) | http://localhost:8000/api/docs/ |
 
 An admin account is created on first start: `admin@hopewell.local` / `Admin@12345`
 (change it with `ADMIN_EMAIL` / `ADMIN_PASSWORD` in a root `.env`).

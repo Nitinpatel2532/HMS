@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
 from accounts.models import User
@@ -55,15 +56,22 @@ class AppointmentSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_allowed_statuses(self, obj):
+    def get_allowed_statuses(self, obj) -> list[str]:
         request = self.context.get("request")
         if not request or not request.user.is_authenticated:
             return []
         return allowed_statuses(obj, request.user)
 
-    def get_has_consultation(self, obj):
+    def get_has_consultation(self, obj) -> bool:
         return hasattr(obj, "consultation")
 
+    @extend_schema_field(
+        inline_serializer(
+            "AppointmentInvoiceRef",
+            {"id": serializers.IntegerField(), "status": serializers.CharField()},
+            allow_null=True,
+        )
+    )
     def get_invoice(self, obj):
         """The visit's current bill (not cancelled), or None."""
         live = [i for i in obj.invoices.all() if i.status != "CANCELLED"]

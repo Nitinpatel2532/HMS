@@ -1,14 +1,16 @@
 from django.conf import settings
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
-from accounts.serializers import UserSerializer
+from accounts.serializers import TokenResponse, UserSerializer
 from accounts.views import tokens_for
 from audit.log import Action, record
+from myhospital.schema import ChoiceItem, DetailResponse
 
 from .accounts import ROLE_ACCOUNTS, ROLE_LABELS
 from .models import DemoState
@@ -21,6 +23,16 @@ class DemoInfoView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
+    @extend_schema(
+        responses=inline_serializer(
+            "DemoInfo",
+            {
+                "enabled": serializers.BooleanField(),
+                "roles": ChoiceItem(many=True),
+                "built_at": serializers.DateTimeField(allow_null=True, required=False),
+            },
+        )
+    )
     def get(self, request):
         if not settings.DEMO_MODE:
             return Response({"enabled": False, "roles": []})
@@ -46,6 +58,7 @@ class DemoLoginView(APIView):
     authentication_classes = []
     throttle_scope = "demo"
 
+    @extend_schema(request=DemoLoginSerializer, responses={200: TokenResponse, 404: DetailResponse})
     def post(self, request):
         if not settings.DEMO_MODE:
             return Response({"detail": "The demo is turned off."}, status=status.HTTP_404_NOT_FOUND)

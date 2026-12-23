@@ -1,6 +1,7 @@
 import hmac
 
 from django.conf import settings
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -11,6 +12,7 @@ from audit.log import Action, record
 from .notifications import send_due_reminders
 
 
+@extend_schema(exclude=True)
 class SendRemindersView(APIView):
     """Called once a day by a scheduler (GitHub Actions) with the X-Cron-Secret header."""
 

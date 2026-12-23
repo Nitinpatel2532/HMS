@@ -57,6 +57,10 @@ jobs:
         run: |
           python manage.py check
           python manage.py makemigrations --check --dry-run
+          # Every endpoint must stay documented at /api/docs/ without warnings.
+          python manage.py spectacular --validate --fail-on-warn --file /tmp/schema.yml
+          # Same static build as Render, so a broken asset fails here first.
+          python manage.py collectstatic --noinput -v0
 
       - name: Run tests
         run: |

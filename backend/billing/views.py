@@ -5,6 +5,8 @@ from django.db.models import DecimalField, ExpressionWrapper, F, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -14,6 +16,7 @@ from accounts.models import User
 from accounts.permissions import IsAdminOrReceptionist
 from audit.log import Action, record
 from demo.scope import demo_scoped
+from myhospital.schema import PDF_RESPONSE, DetailResponse
 
 from .models import Invoice
 from .pdf import build_invoice_pdf
@@ -46,6 +49,8 @@ class InvoiceViewSet(
         return [IsAdminOrReceptionist()]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # building /api/docs/
+            return Invoice.objects.none()
         user = self.request.user
         queryset = Invoice.objects.select_related(
             "patient", "appointment__doctor__user", "appointment__department"
@@ -92,6 +97,18 @@ class InvoiceViewSet(
         invoice = serializer.save()
         record(self.request, Action.INVOICE_UPDATED, f"Edited bill {invoice.number} (Rs. {invoice.total})", target=invoice)
 
+    @extend_schema(
+        responses=inline_serializer(
+            "InvoiceSummary",
+            {
+                "collected": serializers.DecimalField(max_digits=12, decimal_places=2),
+                "paid_count": serializers.IntegerField(),
+                "outstanding": serializers.DecimalField(max_digits=12, decimal_places=2),
+                "unpaid_count": serializers.IntegerField(),
+                "count": serializers.IntegerField(),
+            },
+        )
+    )
     @action(detail=False, methods=["get"])
     def summary(self, request):
         """Totals for the current filters (ignores ?status and paging)."""
@@ -130,6 +147,7 @@ class InvoiceViewSet(
     def _fresh(self, invoice):
         return self.get_queryset().get(pk=invoice.pk)
 
+    @extend_schema(request=PaySerializer, responses={200: InvoiceSerializer, 400: DetailResponse})
     @action(detail=True, methods=["post"])
     def pay(self, request, pk=None):
         invoice = self.get_object()
@@ -152,6 +170,7 @@ class InvoiceViewSet(
         )
         return Response(InvoiceSerializer(self._fresh(invoice)).data)
 
+    @extend_schema(request=None, responses={200: InvoiceSerializer, 400: DetailResponse})
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         invoice = self.get_object()
@@ -165,6 +184,7 @@ class InvoiceViewSet(
         record(request, Action.INVOICE_CANCELLED, f"Cancelled bill {invoice.number}", target=invoice)
         return Response(InvoiceSerializer(self._fresh(invoice)).data)
 
+    @extend_schema(responses=PDF_RESPONSE)
     @action(detail=True, methods=["get"])
     def pdf(self, request, pk=None):
         invoice = self.get_object()

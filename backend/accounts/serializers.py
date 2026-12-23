@@ -127,3 +127,15 @@ class ResetPasswordSerializer(serializers.Serializer):
 
 class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField()
+
+
+class OTPChallengeResponse(serializers.Serializer):
+    otp_required = serializers.BooleanField()
+    email = serializers.EmailField()
+    detail = serializers.CharField()
+
+
+class TokenResponse(serializers.Serializer):
+    refresh = serializers.CharField()
+    access = serializers.CharField(help_text="Send as: Authorization: Bearer <access>")
+    user = UserSerializer()

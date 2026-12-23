@@ -1,6 +1,8 @@
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -11,6 +13,7 @@ from appointments.models import Appointment
 from appointments.serializers import AppointmentSerializer
 from audit.log import Action, record
 from demo.scope import demo_scoped
+from myhospital.schema import PDF_RESPONSE, DetailResponse
 
 from .access import can_edit, can_see_history, can_view
 from .models import Consultation
@@ -46,6 +49,15 @@ class ConsultationView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        responses={
+            200: inline_serializer(
+                "ConsultationState",
+                {"consultation": ConsultationSerializer(allow_null=True), "can_edit": serializers.BooleanField()},
+            ),
+            403: DetailResponse,
+        }
+    )
     def get(self, request, pk):
         appointment = visible_appointment(request, pk)
         if not can_view(appointment, request.user):
@@ -61,6 +73,20 @@ class ConsultationView(APIView):
             }
         )
 
+    @extend_schema(
+        request=ConsultationSerializer,
+        responses={
+            200: inline_serializer(
+                "ConsultationSaved",
+                {
+                    "consultation": ConsultationSerializer(),
+                    "appointment": AppointmentSerializer(),
+                    "can_edit": serializers.BooleanField(),
+                },
+            ),
+            403: DetailResponse,
+        },
+    )
     def put(self, request, pk):
         appointment = visible_appointment(request, pk)
         if not can_edit(appointment, request.user):
@@ -100,6 +126,7 @@ class PatientHistoryView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses=HistoryItemSerializer(many=True))
     def get(self, request, pk):
         appointment = visible_appointment(request, pk)
         if not can_see_history(appointment, request.user):
@@ -123,6 +150,7 @@ class PrescriptionPDFView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses={**PDF_RESPONSE, 404: DetailResponse})
     def get(self, request, pk):
         appointment = visible_appointment(request, pk)
         if not can_view(appointment, request.user):

@@ -1,6 +1,7 @@
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -40,6 +41,8 @@ class AppointmentViewSet(
         return [IsAuthenticated()]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # building /api/docs/
+            return Appointment.objects.none()
         user = self.request.user
         queryset = Appointment.objects.select_related(
             "patient", "doctor__user", "department", "consultation"
@@ -104,6 +107,7 @@ class AppointmentViewSet(
         data = AppointmentSerializer(appointment, context={"request": request}).data
         return Response(data, status=status.HTTP_201_CREATED)
 
+    @extend_schema(request=StatusSerializer, responses=AppointmentSerializer)
     @action(detail=True, methods=["post"], url_path="status")
     def set_status(self, request, pk=None):
         appointment = self.get_object()

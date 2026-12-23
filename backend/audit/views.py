@@ -1,10 +1,13 @@
 from django.db.models import Q
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdmin
 from myhospital.pagination import AlwaysPageNumberPagination
+from myhospital.schema import ChoiceItem
 
 from .models import AuditLog
 from .serializers import AuditLogSerializer
@@ -23,6 +26,16 @@ GROUPS = {
 }
 
 
+@extend_schema(
+    parameters=[
+        OpenApiParameter("group", OpenApiTypes.STR, description="A group from /api/audit-log/groups/"),
+        OpenApiParameter("action", OpenApiTypes.STR, description="An exact action, e.g. invoice.paid"),
+        OpenApiParameter("search", OpenApiTypes.STR),
+        OpenApiParameter("date_from", OpenApiTypes.DATE),
+        OpenApiParameter("date_to", OpenApiTypes.DATE),
+        OpenApiParameter("actor", OpenApiTypes.INT, description="User id"),
+    ]
+)
 class AuditLogListView(generics.ListAPIView):
     """Admin only. Filters: ?group=invoice  ?action=invoice.paid  ?search=
     ?date_from=  ?date_to=  ?actor=<user id>"""
@@ -61,5 +74,6 @@ class AuditLogListView(generics.ListAPIView):
 class AuditGroupsView(APIView):
     permission_classes = [IsAdmin]
 
+    @extend_schema(responses=ChoiceItem(many=True))
     def get(self, request):
         return Response([{"value": k, "label": v} for k, v in GROUPS.items()])

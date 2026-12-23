@@ -23,6 +23,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
     "corsheaders",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",  # Swagger UI / ReDoc files served by us, not a CDN
     "accounts",
     "departments",
     "doctors",
@@ -111,6 +113,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "myhospital.pagination.OptionalPageNumberPagination",
     "EXCEPTION_HANDLER": "myhospital.exceptions.api_exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     # Applied only to views that set `throttle_scope` (the sign-in endpoints).
     "DEFAULT_THROTTLE_CLASSES": [
         "myhospital.throttling.IPRateThrottle",
@@ -188,4 +191,30 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": "INFO"},
+}
+
+
+# API documentation: /api/docs/ (Swagger UI), /api/redoc/, /api/schema/ (OpenAPI 3).
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Hopewell HMS API",
+    "DESCRIPTION": (
+        "REST API of the Hopewell Hospital Management System.\n\n"
+        "**Signing in:** POST `/api/auth/login/` with email and password, then "
+        "POST `/api/auth/verify-otp/` with the emailed OTP. That returns an `access` token: "
+        "click **Authorize** and paste it. For a quick look, POST `/api/demo/login/` with "
+        '`{"role": "admin"}` (or doctor, reception, patient) returns a token with no OTP.'
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": r"/api/",
+    "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "AppointmentStatusEnum": "appointments.models.Appointment.Status",
+        "InvoiceStatusEnum": "billing.models.Invoice.Status",
+        "UserRoleEnum": "accounts.models.User.Role",
+    },
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
+    "SWAGGER_UI_SETTINGS": {"persistAuthorization": True, "displayRequestDuration": True},
 }

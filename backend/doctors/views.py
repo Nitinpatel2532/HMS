@@ -1,6 +1,9 @@
 from datetime import date as date_cls
 
 from django.db import transaction
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -73,6 +76,7 @@ class DoctorViewSet(
         state = "" if doctor.is_active else " (inactive)"
         record(self.request, Action.DOCTOR_SAVED, f"Updated Dr. {doctor.user.full_name}{state}", target=doctor)
 
+    @extend_schema(responses=DoctorSerializer)
     @action(detail=False, methods=["get"])
     def me(self, request):
         profile = DoctorProfile.objects.filter(user=request.user).first()
@@ -83,6 +87,8 @@ class DoctorViewSet(
             )
         return Response(DoctorSerializer(profile, context={"request": request}).data)
 
+    @extend_schema(methods=["GET"], responses=DoctorSerializer)
+    @extend_schema(methods=["PUT"], request=ScheduleSerializer, responses=DoctorSerializer)
     @action(detail=True, methods=["get", "put"])
     def schedule(self, request, pk=None):
         """Weekly working hours. Admins can edit any doctor's; doctors their own."""
@@ -109,6 +115,19 @@ class DoctorViewSet(
         record(request, Action.SCHEDULE_SAVED, f"Changed working hours of Dr. {doctor.user.full_name}", target=doctor)
         return Response(DoctorSerializer(doctor, context={"request": request}).data)
 
+    @extend_schema(
+        parameters=[OpenApiParameter("date", OpenApiTypes.DATE, required=True)],
+        responses=inline_serializer(
+            "DoctorSlots",
+            {
+                "date": serializers.DateField(),
+                "slot_minutes": serializers.IntegerField(),
+                "bookable_from": serializers.DateField(),
+                "bookable_until": serializers.DateField(),
+                "slots": serializers.ListField(child=serializers.CharField(), help_text="HH:MM start times"),
+            },
+        ),
+    )
     @action(detail=True, methods=["get"])
     def slots(self, request, pk=None):
         """Free slots for one date: /api/doctors/<id>/slots/?date=2026-12-25"""
