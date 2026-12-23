@@ -1,5 +1,7 @@
 # Hopewell Hospital Management System
 
+[![CI](https://github.com/Nitinpatel2532/HMS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Nitinpatel2532/HMS/actions/workflows/ci.yml)
+
 Role-based hospital management app: Django REST Framework backend, React (Vite + Bootstrap) frontend, PostgreSQL.
 
 ## Features

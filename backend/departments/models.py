@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower
 
 
 class Department(models.Model):
@@ -8,7 +9,8 @@ class Department(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["name"]
+        # Case-insensitive A-Z, the same on PostgreSQL and SQLite.
+        ordering = [Lower("name")]
 
     def __str__(self):
         return self.name

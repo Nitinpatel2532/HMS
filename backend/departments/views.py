@@ -1,4 +1,5 @@
 from django.db.models import Count, Q
+from django.db.models.functions import Lower
 from rest_framework import status, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -25,7 +26,7 @@ class DepartmentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = Department.objects.annotate(
             doctor_count=Count("doctors", filter=Q(doctors__is_active=True))
-        ).order_by("name")
+        ).order_by(Lower("name"))
         user = self.request.user
         is_admin = user.is_authenticated and user.role == User.Role.ADMIN
         if not is_admin:

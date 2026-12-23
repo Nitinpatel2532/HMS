@@ -50,4 +50,4 @@ class DepartmentApiTests(APITestCase):
 class DepartmentOrderingTests(APITestCase):
     def test_list_is_sorted_by_name(self):
         names = [d["name"] for d in self.client.get("/api/departments/").json()]
-        self.assertEqual(names, sorted(names))
+        self.assertEqual(names, sorted(names, key=str.lower))
