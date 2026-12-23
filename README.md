@@ -7,6 +7,23 @@ Role-based hospital management app: Django REST Framework backend, React (Vite +
 - Live site: https://hopewell-hospital-management-system.vercel.app (try the one-click demo on the login page)
 - API docs: https://hopewell-hospital-management-system.onrender.com/api/docs/ (also `/api/redoc/`, and the OpenAPI schema at `/api/schema/`)
 
+## Screenshots
+
+All screenshots use the live demo's sample data (no real patients).
+
+![Home page with live counts, specialities and doctors](docs/screenshots/home.jpg)
+
+| | |
+| --- | --- |
+| **Admin analytics**: revenue, visits, busiest departments, top doctors | **Doctor's visit page**: vitals, diagnosis, medicines, earlier visits, prescription PDF |
+| ![Admin analytics](docs/screenshots/admin-analytics.jpg) | ![Doctor visit page](docs/screenshots/doctor-visit.jpg) |
+| **Reception billing**: daily totals, paid / unpaid bills, receipts | **Patient portal**: upcoming visits, history, prescriptions |
+| ![Reception billing](docs/screenshots/reception-billing.jpg) | ![Patient dashboard](docs/screenshots/patient-dashboard.jpg) |
+| **Sign in**: email + OTP, or one click into the demo as any role | **API docs** at `/api/docs/` (Swagger UI) |
+| ![Login with demo buttons](docs/screenshots/login-demo.jpg) | ![API docs](docs/screenshots/api-docs.jpg) |
+
+<p align="center"><img src="docs/screenshots/mobile-home.jpg" alt="Home page on a phone" width="300"></p>
+
 ## Features
 
 - One custom `User` model with 4 roles: **Admin, Doctor, Receptionist, Patient**
