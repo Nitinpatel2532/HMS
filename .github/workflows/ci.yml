@@ -76,11 +76,15 @@ jobs:
               m = re.match(r"(FAIL|ERROR): (.+)", block)
               if not m or shown >= 10:
                   continue
+              block = re.split(r"\n-{20,}\nRan ", block)[0]
               lines = [l for l in block.splitlines() if l.strip() and not set(l.strip()) <= {"-"}]
               tail = lines[-6:]
               msg = "%0A".join(l.replace("%", "%25") for l in tail)
               print(f"::error title={m.group(1)}: {m.group(2)[:150]}::{msg}")
               shown += 1
+          if not shown:
+              tail = "%0A".join(text.strip().splitlines()[-8:])
+              print(f"::error title=Backend tests failed::{tail}")
           PY
 
   frontend:
