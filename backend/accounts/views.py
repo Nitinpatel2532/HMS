@@ -5,6 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import ProtectedError, Q
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -16,6 +17,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from audit.log import Action, record
 from demo.scope import demo_scoped
 from myhospital.emails import EmailDeliveryError
+from myhospital.schema import DetailResponse
 
 from .models import EmailOTP, User
 from .otp import OTPError, issue_otp, verify_otp
@@ -24,9 +26,11 @@ from .serializers import (
     ForgotPasswordSerializer,
     LoginSerializer,
     LogoutSerializer,
+    OTPChallengeResponse,
     PatientCreateSerializer,
     RegisterSerializer,
     ResetPasswordSerializer,
+    TokenResponse,
     UserSerializer,
     VerifyOTPSerializer,
 )
@@ -61,6 +65,7 @@ class RegisterView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = "register"
 
+    @extend_schema(request=RegisterSerializer, responses={201: OTPChallengeResponse, 503: DetailResponse})
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -82,6 +87,10 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = "login"
 
+    @extend_schema(
+        request=LoginSerializer,
+        responses={200: OTPChallengeResponse, 401: DetailResponse, 503: DetailResponse},
+    )
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -107,6 +116,7 @@ class VerifyOTPView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = "otp"
 
+    @extend_schema(request=VerifyOTPSerializer, responses={200: TokenResponse, 400: DetailResponse})
     def post(self, request):
         serializer = VerifyOTPSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -135,6 +145,7 @@ class ForgotPasswordView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = "password"
 
+    @extend_schema(request=ForgotPasswordSerializer, responses={200: DetailResponse})
     def post(self, request):
         serializer = ForgotPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -152,9 +163,12 @@ class ForgotPasswordView(APIView):
 
 
 class ResetPasswordView(APIView):
+    """Set a new password with the emailed reset code. Signs the user out everywhere."""
+
     permission_classes = [AllowAny]
     throttle_scope = "password"
 
+    @extend_schema(request=ResetPasswordSerializer, responses={200: DetailResponse, 400: DetailResponse})
     def post(self, request):
         serializer = ResetPasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -186,8 +200,11 @@ class ResetPasswordView(APIView):
 
 
 class LogoutView(APIView):
+    """Revoke a refresh token."""
+
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(request=LogoutSerializer, responses={204: None, 400: DetailResponse})
     def post(self, request):
         serializer = LogoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

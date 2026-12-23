@@ -1,5 +1,7 @@
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
@@ -8,6 +10,7 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from audit.log import Action, record
+from myhospital.schema import FILE_RESPONSE, DetailResponse
 
 from .access import can_delete, can_download, can_list, can_upload
 from .models import LabReport
@@ -24,6 +27,12 @@ class LabReportListView(APIView):
     permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser]
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("patient", OpenApiTypes.INT, description="Patient id (staff only; patients see their own)")
+        ],
+        responses=LabReportSerializer(many=True),
+    )
     def get(self, request):
         user = request.user
         if user.role == User.Role.PATIENT:
@@ -42,6 +51,10 @@ class LabReportListView(APIView):
         )
         return Response(LabReportSerializer(reports, many=True, context={"request": request}).data)
 
+    @extend_schema(
+        request={"multipart/form-data": UploadSerializer},
+        responses={201: LabReportSerializer, 403: DetailResponse},
+    )
     def post(self, request):
         serializer = UploadSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -68,6 +81,7 @@ class LabReportDetailView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses={204: None, 403: DetailResponse})
     def delete(self, request, pk):
         report = get_object_or_404(LabReport.objects.only(*LIST_FIELDS), pk=pk)
         if not can_list(request.user, report.patient_id):
@@ -88,6 +102,7 @@ class LabReportFileView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses={**FILE_RESPONSE, 403: DetailResponse})
     def get(self, request, pk):
         report = get_object_or_404(LabReport, pk=pk)
         if not can_list(request.user, report.patient_id):

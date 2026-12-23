@@ -4,6 +4,9 @@ from decimal import Decimal
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -51,6 +54,10 @@ class SummaryView(APIView):
 
     permission_classes = [IsAdmin]
 
+    @extend_schema(
+        parameters=[OpenApiParameter("days", OpenApiTypes.INT, enum=sorted(RANGES), default=30)],
+        responses=OpenApiTypes.OBJECT,
+    )
     def get(self, request):
         try:
             days = int(request.query_params.get("days", 30))
@@ -172,6 +179,17 @@ class PublicStatsView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
+    @extend_schema(
+        responses=inline_serializer(
+            "PublicStats",
+            {
+                "doctors": serializers.IntegerField(),
+                "departments": serializers.IntegerField(),
+                "visits_completed": serializers.IntegerField(),
+                "patients": serializers.IntegerField(),
+            },
+        )
+    )
     def get(self, request):
         doctors = DoctorProfile.objects.filter(is_active=True, user__is_active=True, department__is_active=True)
         return Response(

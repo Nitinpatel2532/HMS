@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -29,7 +31,7 @@ class Consultation(models.Model):
         decimal_places=1,
         null=True,
         blank=True,
-        validators=[MinValueValidator(0.5), MaxValueValidator(400)],
+        validators=[MinValueValidator(Decimal("0.5")), MaxValueValidator(400)],
         help_text="kg",
     )
     spo2 = models.PositiveSmallIntegerField(

@@ -38,19 +38,19 @@ class LabReportSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_uploaded_by_name(self, obj):
+    def get_uploaded_by_name(self, obj) -> str:
         u = obj.uploaded_by
         if u is None:
             return ""
         prefix = "Dr. " if u.role == User.Role.DOCTOR else ""
         return f"{prefix}{u.full_name or u.email}"
 
-    def get_can_download(self, obj):
+    def get_can_download(self, obj) -> bool:
         from .access import can_download
 
         return can_download(self.context["request"].user, obj)
 
-    def get_can_delete(self, obj):
+    def get_can_delete(self, obj) -> bool:
         from .access import can_delete
 
         return can_delete(self.context["request"].user, obj)

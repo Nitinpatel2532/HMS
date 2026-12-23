@@ -1,4 +1,5 @@
 from django.db import transaction
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
 from accounts.models import User
@@ -64,6 +65,18 @@ class InvoiceSerializer(serializers.ModelSerializer):
         read_only_fields = ["status", "payment_method", "paid_at", "created_at"]
         validators = []  # The one-bill-per-visit rule is checked in validate() with a clear message.
 
+    @extend_schema_field(
+        inline_serializer(
+            "InvoiceVisit",
+            {
+                "date": serializers.DateField(),
+                "start_time": serializers.CharField(),
+                "doctor_name": serializers.CharField(),
+                "department_name": serializers.CharField(),
+            },
+            allow_null=True,
+        )
+    )
     def get_visit(self, obj):
         a = obj.appointment
         if a is None:
