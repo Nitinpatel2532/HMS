@@ -3,6 +3,7 @@
 from datetime import time
 
 from django.core.cache import cache
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -159,6 +160,13 @@ class RateLimitTests(APITestCase):
             self.assertEqual(self.client.get(reverse("patient-list")).status_code, status.HTTP_200_OK)
 
 
+# Tests run without collectstatic, so use storage that needs no manifest.
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+)
 class ApiDocsTests(APITestCase):
     def test_docs_pages_are_public(self):
         for name in ("api-docs", "api-redoc"):
